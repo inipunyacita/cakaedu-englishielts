@@ -1,0 +1,22 @@
+{
+  "name": "english-ielts-webapp",
+  "version": "1.0.0",
+  "description": "English IELTS learning platform integrated with n8n workflows",
+  "main": "src/index.html",
+  "scripts": {
+    "start": "npx serve src",
+    "dev": "npx live-server src"
+  },
+  "keywords": [
+    "english",
+    "ielts",
+    "n8n",
+    "education"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "live-server": "^1.2.2",
+    "serve": "^14.2.0"
+  }
+}
