@@ -3,26 +3,52 @@
         <div class="flex justify-between h-16">
             <div class="flex items-center">
                 <div class="flex-shrink-0">
-                    <h1 class="text-xl sm:text-2xl font-bold text-accent">CakEdu</h1>
+                    <a href="/index.html">
+                        <h1 class="text-xl sm:text-2xl font-bold text-accent">CakEdu</h1>
+                    </a>
                 </div>
                 <div class="hidden md:ml-6 md:flex md:space-x-8">
-                    <a href="#"
-                        class="text-primary border-b-2 border-accent px-1 pt-1 pb-1 text-sm font-medium">Dashboard</a>
-                    <a href="#" class="text-muted hover:text-primary px-1 pt-1 pb-1 text-sm font-medium">Speaking</a>
-                    <a href="#" class="text-muted hover:text-primary px-1 pt-1 pb-1 text-sm font-medium">Reading</a>
-                    <a href="#" class="text-muted hover:text-primary px-1 pt-1 pb-1 text-sm font-medium">Writing</a>
-                    <a href="#" class="text-muted hover:text-primary px-1 pt-1 pb-1 text-sm font-medium">Listening</a>
+                    <a href="/index.html" data-nav="dashboard"
+                        class="nav-link text-muted hover:text-primary px-1 pt-1 pb-1 text-sm font-medium">Dashboard</a>
+                    <a href="/speaking/index.html" data-nav="speaking"
+                        class="nav-link text-muted hover:text-primary px-1 pt-1 pb-1 text-sm font-medium">Speaking</a>
+                    <a href="#" data-nav="reading"
+                        class="nav-link text-muted hover:text-primary px-1 pt-1 pb-1 text-sm font-medium">Reading</a>
+                    <a href="#" data-nav="writing"
+                        class="nav-link text-muted hover:text-primary px-1 pt-1 pb-1 text-sm font-medium">Writing</a>
+                    <a href="#" data-nav="listening"
+                        class="nav-link text-muted hover:text-primary px-1 pt-1 pb-1 text-sm font-medium">Listening</a>
                 </div>
             </div>
             <div class="flex items-center space-x-2 sm:space-x-4">
-                <button class="text-muted hover:text-accent hidden sm:block">
-                    <i class="fas fa-bell text-xl"></i>
-                </button>
-                <div class="hidden sm:flex items-center space-x-2">
-                    <img class="h-8 w-8 rounded-full" src="https://via.placeholder.com/32x32/F2630D/FFFFFF?text=U"
-                        alt="User">
-                    <span class="text-sm font-medium text-primary">John Doe</span>
+                <!-- Credits Display (shown when logged in) -->
+                <div id="navCredits"
+                    class="hidden items-center space-x-1 bg-gradient-to-r from-accent to-orange-500 text-white px-3 py-1.5 rounded-full text-sm font-medium">
+                    <i class="fas fa-coins"></i>
+                    <span id="navCreditsAmount">0</span>
+                    <span class="hidden sm:inline">credits</span>
                 </div>
+
+                <!-- User Menu (shown when logged in) -->
+                <div id="userMenuLoggedIn" class="hidden sm:flex items-center space-x-3">
+                    <div class="flex items-center space-x-2">
+                        <div class="h-8 w-8 rounded-full bg-accent flex items-center justify-center text-white font-medium"
+                            id="userAvatar">U</div>
+                        <span class="text-sm font-medium text-primary" id="userName">User</span>
+                    </div>
+                    <button id="logoutBtn" class="text-muted hover:text-accent text-sm" title="Logout">
+                        <i class="fas fa-sign-out-alt text-lg"></i>
+                    </button>
+                </div>
+
+                <!-- Login Button (shown when logged out) -->
+                <div id="userMenuLoggedOut" class="hidden sm:flex items-center space-x-2">
+                    <a href="/login/login.html" class="text-sm font-medium text-primary hover:text-accent">Login</a>
+                    <a href="/register/register.html"
+                        class="bg-accent hover:bg-accent/90 text-white text-sm font-medium px-4 py-2 rounded-lg transition-all">Sign
+                        Up</a>
+                </div>
+
                 <!-- Mobile menu button -->
                 <button id="mobileMenuBtn" class="md:hidden text-primary hover:text-accent p-2">
                     <i class="fas fa-bars text-2xl"></i>
@@ -34,25 +60,86 @@
     <!-- Mobile menu -->
     <div id="mobileMenu" class="hidden md:hidden border-t border-secondary">
         <div class="px-2 pt-2 pb-3 space-y-1">
-            <a href="#" class="block px-3 py-2 rounded-md text-primary bg-secondary font-medium">Dashboard</a>
-            <a href="#" class="block px-3 py-2 rounded-md text-muted hover:bg-secondary hover:text-primary">Speaking</a>
-            <a href="#" class="block px-3 py-2 rounded-md text-muted hover:bg-secondary hover:text-primary">Reading</a>
-            <a href="#" class="block px-3 py-2 rounded-md text-muted hover:bg-secondary hover:text-primary">Writing</a>
-            <a href="#"
-                class="block px-3 py-2 rounded-md text-muted hover:bg-secondary hover:text-primary">Listening</a>
+            <a href="/index.html" data-nav="dashboard"
+                class="mobile-nav-link block px-3 py-2 rounded-md text-muted hover:bg-secondary hover:text-primary">Dashboard</a>
+            <a href="/speaking/index.html" data-nav="speaking"
+                class="mobile-nav-link block px-3 py-2 rounded-md text-muted hover:bg-secondary hover:text-primary">Speaking</a>
+            <a href="#" data-nav="reading"
+                class="mobile-nav-link block px-3 py-2 rounded-md text-muted hover:bg-secondary hover:text-primary">Reading</a>
+            <a href="#" data-nav="writing"
+                class="mobile-nav-link block px-3 py-2 rounded-md text-muted hover:bg-secondary hover:text-primary">Writing</a>
+            <a href="#" data-nav="listening"
+                class="mobile-nav-link block px-3 py-2 rounded-md text-muted hover:bg-secondary hover:text-primary">Listening</a>
         </div>
-        <div class="pt-4 pb-3 border-t border-secondary">
+
+        <!-- Mobile User Section (Logged In) -->
+        <div id="mobileUserLoggedIn" class="hidden pt-4 pb-3 border-t border-secondary">
             <div class="flex items-center px-5">
-                <img class="h-10 w-10 rounded-full" src="https://via.placeholder.com/40x40/F2630D/FFFFFF?text=U"
-                    alt="User">
+                <div class="h-10 w-10 rounded-full bg-accent flex items-center justify-center text-white font-medium text-lg"
+                    id="mobileUserAvatar">U</div>
                 <div class="ml-3">
-                    <div class="text-base font-medium text-primary">John Doe</div>
-                    <div class="text-sm text-muted">john@example.com</div>
+                    <div class="text-base font-medium text-primary" id="mobileUserName">User</div>
+                    <div class="text-sm text-muted" id="mobileUserEmail">user@example.com</div>
                 </div>
-                <button class="ml-auto text-muted hover:text-accent">
-                    <i class="fas fa-bell text-xl"></i>
+                <div class="ml-auto flex items-center space-x-2">
+                    <span
+                        class="bg-gradient-to-r from-accent to-orange-500 text-white px-2 py-1 rounded-full text-xs font-medium">
+                        <i class="fas fa-coins mr-1"></i>
+                        <span id="mobileCreditsAmount">0</span>
+                    </span>
+                </div>
+            </div>
+            <div class="px-5 mt-3">
+                <button id="mobileLogoutBtn"
+                    class="w-full text-left px-3 py-2 rounded-md text-red-500 hover:bg-red-50 font-medium">
+                    <i class="fas fa-sign-out-alt mr-2"></i>Logout
                 </button>
             </div>
         </div>
+
+        <!-- Mobile User Section (Logged Out) -->
+        <div id="mobileUserLoggedOut" class="hidden pt-4 pb-3 border-t border-secondary px-5 space-y-2">
+            <a href="/login/login.html"
+                class="block w-full text-center px-4 py-2 border border-accent text-accent rounded-lg font-medium hover:bg-accent hover:text-white transition-all">Login</a>
+            <a href="/register/register.html"
+                class="block w-full text-center px-4 py-2 bg-accent text-white rounded-lg font-medium hover:bg-accent/90 transition-all">Sign
+                Up Free</a>
+        </div>
     </div>
 </nav>
+
+<script>
+    // Dynamic navigation highlighting based on current URL
+    (function () {
+        const currentPath = window.location.pathname;
+
+        // Determine which nav item should be active
+        let activeNav = 'dashboard'; // default
+
+        if (currentPath.includes('/speaking/')) {
+            activeNav = 'speaking';
+        } else if (currentPath.includes('/reading/')) {
+            activeNav = 'reading';
+        } else if (currentPath.includes('/writing/')) {
+            activeNav = 'writing';
+        } else if (currentPath.includes('/listening/')) {
+            activeNav = 'listening';
+        }
+
+        // Apply active styles to desktop nav links
+        document.querySelectorAll('.nav-link').forEach(link => {
+            if (link.dataset.nav === activeNav) {
+                link.classList.remove('text-muted');
+                link.classList.add('text-primary', 'border-b-2', 'border-accent');
+            }
+        });
+
+        // Apply active styles to mobile nav links
+        document.querySelectorAll('.mobile-nav-link').forEach(link => {
+            if (link.dataset.nav === activeNav) {
+                link.classList.remove('text-muted');
+                link.classList.add('text-primary', 'bg-secondary', 'font-medium');
+            }
+        });
+    })();
+</script>

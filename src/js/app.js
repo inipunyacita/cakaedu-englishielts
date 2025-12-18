@@ -61,11 +61,61 @@ document.addEventListener('DOMContentLoaded', () => {
         return duration;
     }
 
+    // Track if credits have been deducted for this session
+    let creditsDeducted = false;
+
     // Handle record button click
     recordButton.addEventListener('click', async () => {
         if (!audioRecorder.getIsRecording()) {
-            // Start recording
+            // Start recording - validate credits first
             try {
+                // Check if creditsService is available (module loaded)
+                if (window.creditsService && !creditsDeducted) {
+                    const validation = await window.creditsService.validateForTest('speaking');
+
+                    if (!validation.success) {
+                        // Show appropriate modal based on error
+                        if (validation.code === 'NOT_AUTHENTICATED') {
+                            if (window.showCreditModal) {
+                                window.showCreditModal(
+                                    'Login Required',
+                                    'Please login to take the speaking test.',
+                                    '/login/login.html',
+                                    'Login'
+                                );
+                            } else {
+                                alert('Please login to take the speaking test.');
+                                window.location.href = '/login/login.html';
+                            }
+                            return;
+                        } else if (validation.code === 'INSUFFICIENT_CREDITS') {
+                            if (window.showCreditModal) {
+                                window.showCreditModal(
+                                    'Insufficient Credits',
+                                    validation.error,
+                                    '/pricing/pricing.html',
+                                    'Buy Credits'
+                                );
+                            } else {
+                                alert(validation.error);
+                            }
+                            return;
+                        }
+                    }
+
+                    // Deduct credits before starting
+                    updateStatus('Validating credits...', 'processing');
+                    const deductResult = await window.creditsService.deductCredits(1.5, 'speaking', sessionId);
+
+                    if (!deductResult.success) {
+                        updateStatus(`Error: ${deductResult.error}`, 'error');
+                        return;
+                    }
+
+                    creditsDeducted = true;
+                    console.log('Credits deducted:', deductResult);
+                }
+
                 await audioRecorder.start();
 
                 // Update UI

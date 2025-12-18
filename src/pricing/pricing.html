@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pricing - CakEdu IELTS</title>
+    <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+
+<body class="bg-secondary min-h-screen">
+    <!-- Navigation Header -->
+    <load src="/partials/nav.html" />
+
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+        <!-- Header -->
+        <div class="text-center mb-12">
+            <h1 class="text-3xl sm:text-4xl font-bold text-primary mb-4">Buy Credits</h1>
+            <p class="text-muted max-w-2xl mx-auto">
+                Purchase credits to access IELTS practice tests. Each test costs 1.5 credits.
+            </p>
+
+            <!-- Current Balance -->
+            <div id="currentBalance"
+                class="mt-6 inline-flex items-center space-x-2 bg-white px-6 py-3 rounded-full shadow-lg">
+                <i class="fas fa-coins text-accent text-xl"></i>
+                <span class="text-primary font-medium">Your Balance:</span>
+                <span id="balanceAmount" class="text-2xl font-bold text-accent">0</span>
+                <span class="text-muted">credits</span>
+            </div>
+        </div>
+
+        <!-- Pricing Cards -->
+        <div class="grid md:grid-cols-2 gap-6 max-w-3xl mx-auto">
+            <!-- Standard Pack -->
+            <div
+                class="bg-white rounded-2xl shadow-lg p-6 border-2 border-transparent hover:border-accent/20 transition-all">
+                <div class="text-center">
+                    <h3 class="text-xl font-bold text-primary mb-2">Standard</h3>
+                    <div class="flex items-baseline justify-center mb-4">
+                        <span class="text-4xl font-bold text-primary">$2</span>
+                    </div>
+                    <div class="bg-secondary rounded-lg py-3 px-4 mb-6">
+                        <span class="text-2xl font-bold text-accent">1</span>
+                        <span class="text-muted ml-1">Credit</span>
+                    </div>
+                    <ul class="text-left space-y-3 mb-6">
+                        <li class="flex items-center text-muted">
+                            <i class="fas fa-check text-green-500 mr-3"></i>
+                            Enough for partial test practice
+                        </li>
+                        <li class="flex items-center text-muted">
+                            <i class="fas fa-check text-green-500 mr-3"></i>
+                            Never expires
+                        </li>
+                        <li class="flex items-center text-muted">
+                            <i class="fas fa-check text-green-500 mr-3"></i>
+                            Instant access
+                        </li>
+                    </ul>
+                    <button id="buy1Credit"
+                        class="w-full bg-white border-2 border-accent text-accent font-medium py-3 px-6 rounded-lg hover:bg-accent hover:text-white transition-all">
+                        Buy 1 Credit
+                    </button>
+                </div>
+            </div>
+
+            <!-- Value Pack - Featured -->
+            <div class="bg-white rounded-2xl shadow-xl p-6 border-2 border-accent relative">
+                <!-- Best Value Badge -->
+                <div class="absolute -top-3 left-1/2 transform -translate-x-1/2">
+                    <span
+                        class="bg-gradient-to-r from-accent to-orange-500 text-white text-sm font-bold px-4 py-1 rounded-full">
+                        BEST VALUE
+                    </span>
+                </div>
+
+                <div class="text-center pt-4">
+                    <h3 class="text-xl font-bold text-primary mb-2">Value Pack</h3>
+                    <div class="flex items-baseline justify-center mb-1">
+                        <span class="text-4xl font-bold text-primary">$5</span>
+                    </div>
+                    <p class="text-green-500 text-sm font-medium mb-3">Save 17%!</p>
+                    <div class="bg-gradient-to-r from-accent to-orange-500 rounded-lg py-3 px-4 mb-6">
+                        <span class="text-2xl font-bold text-white">3</span>
+                        <span class="text-white/90 ml-1">Credits</span>
+                    </div>
+                    <ul class="text-left space-y-3 mb-6">
+                        <li class="flex items-center text-muted">
+                            <i class="fas fa-check text-green-500 mr-3"></i>
+                            <strong>2 full tests</strong>
+                        </li>
+                        <li class="flex items-center text-muted">
+                            <i class="fas fa-check text-green-500 mr-3"></i>
+                            Never expires
+                        </li>
+                        <li class="flex items-center text-muted">
+                            <i class="fas fa-check text-green-500 mr-3"></i>
+                            Instant access
+                        </li>
+                        <li class="flex items-center text-accent font-medium">
+                            <i class="fas fa-star text-accent mr-3"></i>
+                            Best price per credit!
+                        </li>
+                    </ul>
+                    <button id="buy3Credits"
+                        class="w-full bg-gradient-to-r from-accent to-orange-500 text-white font-medium py-3 px-6 rounded-lg hover:opacity-90 transition-all shadow-lg">
+                        Buy 3 Credits
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Test Cost Info -->
+        <div class="mt-12 bg-white rounded-2xl shadow-lg p-6 max-w-3xl mx-auto">
+            <h3 class="text-lg font-bold text-primary mb-4 text-center">What Can You Do With Credits?</h3>
+            <div class="grid sm:grid-cols-2 gap-4">
+                <div class="flex items-center justify-between p-3 bg-secondary rounded-lg">
+                    <div class="flex items-center space-x-3">
+                        <i class="fas fa-clipboard-list text-accent text-xl"></i>
+                        <span class="text-primary font-medium">Full IELTS Mock</span>
+                    </div>
+                    <span class="text-accent font-bold">1.5 credits</span>
+                </div>
+                <div class="flex items-center justify-between p-3 bg-secondary rounded-lg">
+                    <div class="flex items-center space-x-3">
+                        <i class="fas fa-microphone text-accent text-xl"></i>
+                        <span class="text-primary font-medium">Speaking (20 min)</span>
+                    </div>
+                    <span class="text-accent font-bold">1.5 credits</span>
+                </div>
+                <div class="flex items-center justify-between p-3 bg-secondary rounded-lg">
+                    <div class="flex items-center space-x-3">
+                        <i class="fas fa-headphones text-accent text-xl"></i>
+                        <span class="text-primary font-medium">Listening (8 sections)</span>
+                    </div>
+                    <span class="text-accent font-bold">1.5 credits</span>
+                </div>
+                <div class="flex items-center justify-between p-3 bg-secondary rounded-lg">
+                    <div class="flex items-center space-x-3">
+                        <i class="fas fa-pen text-accent text-xl"></i>
+                        <span class="text-primary font-medium">Writing (5 sections)</span>
+                    </div>
+                    <span class="text-accent font-bold">1.5 credits</span>
+                </div>
+                <div class="flex items-center justify-between p-3 bg-secondary rounded-lg sm:col-span-2">
+                    <div class="flex items-center space-x-3">
+                        <i class="fas fa-book-open text-accent text-xl"></i>
+                        <span class="text-primary font-medium">Reading (5 sections)</span>
+                    </div>
+                    <span class="text-accent font-bold">1.5 credits</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Secure Payment -->
+        <div class="mt-8 text-center text-muted">
+            <div class="flex items-center justify-center space-x-6">
+                <div class="flex items-center space-x-2">
+                    <i class="fas fa-lock text-green-500"></i>
+                    <span class="text-sm">Secure Payment</span>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <i class="fab fa-stripe text-blue-500 text-xl"></i>
+                    <span class="text-sm">Powered by Stripe</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile Menu Script -->
+    <script>
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+        const mobileMenu = document.getElementById('mobileMenu');
+
+        mobileMenuBtn?.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+            const icon = mobileMenuBtn.querySelector('i');
+            icon.classList.toggle('fa-bars');
+            icon.classList.toggle('fa-times');
+        });
+    </script>
+
+    <!-- Auth & Credits Module -->
+    <script type="module">
+        import { authService } from '../js/auth.js';
+        import { creditsService } from '../js/credits.js';
+
+        // Initialize and display balance
+        authService.initialize().then(async () => {
+            const profile = authService.getProfile();
+            if (profile) {
+                document.getElementById('balanceAmount').textContent = profile.credits?.toFixed(1) || '0';
+            } else {
+                document.getElementById('currentBalance').innerHTML = `
+                    <a href="/login/login.html" class="text-accent font-medium hover:underline">
+                        <i class="fas fa-sign-in-alt mr-2"></i>Login to see your balance
+                    </a>
+                `;
+            }
+        });
+
+        // Listen for credit updates
+        window.addEventListener('creditsUpdated', () => {
+            const profile = authService.getProfile();
+            if (profile) {
+                document.getElementById('balanceAmount').textContent = profile.credits?.toFixed(1) || '0';
+            }
+        });
+
+        // Handle buy buttons (Stripe integration placeholder)
+        document.getElementById('buy1Credit')?.addEventListener('click', async () => {
+            const user = authService.getUser();
+            if (!user) {
+                alert('Please login first to purchase credits');
+                window.location.href = '/login/login.html';
+                return;
+            }
+
+            // TODO: Integrate with Stripe
+            alert('Stripe integration coming soon!\n\nFor now, this is a demo.\n\nIn production, this would redirect to Stripe Checkout.');
+        });
+
+        document.getElementById('buy3Credits')?.addEventListener('click', async () => {
+            const user = authService.getUser();
+            if (!user) {
+                alert('Please login first to purchase credits');
+                window.location.href = '/login/login.html';
+                return;
+            }
+
+            // TODO: Integrate with Stripe
+            alert('Stripe integration coming soon!\n\nFor now, this is a demo.\n\nIn production, this would redirect to Stripe Checkout.');
+        });
+    </script>
+
+    <!-- Init Module -->
+    <script type="module" src="/js/init.js"></script>
+</body>
+
+</html>
