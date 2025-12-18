@@ -1,0 +1,58 @@
+<nav class="bg-white shadow-lg border-b border-secondary">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex justify-between h-16">
+            <div class="flex items-center">
+                <div class="flex-shrink-0">
+                    <h1 class="text-xl sm:text-2xl font-bold text-accent">CakEdu</h1>
+                </div>
+                <div class="hidden md:ml-6 md:flex md:space-x-8">
+                    <a href="#"
+                        class="text-primary border-b-2 border-accent px-1 pt-1 pb-1 text-sm font-medium">Dashboard</a>
+                    <a href="#" class="text-muted hover:text-primary px-1 pt-1 pb-1 text-sm font-medium">Speaking</a>
+                    <a href="#" class="text-muted hover:text-primary px-1 pt-1 pb-1 text-sm font-medium">Reading</a>
+                    <a href="#" class="text-muted hover:text-primary px-1 pt-1 pb-1 text-sm font-medium">Writing</a>
+                    <a href="#" class="text-muted hover:text-primary px-1 pt-1 pb-1 text-sm font-medium">Listening</a>
+                </div>
+            </div>
+            <div class="flex items-center space-x-2 sm:space-x-4">
+                <button class="text-muted hover:text-accent hidden sm:block">
+                    <i class="fas fa-bell text-xl"></i>
+                </button>
+                <div class="hidden sm:flex items-center space-x-2">
+                    <img class="h-8 w-8 rounded-full" src="https://via.placeholder.com/32x32/F2630D/FFFFFF?text=U"
+                        alt="User">
+                    <span class="text-sm font-medium text-primary">John Doe</span>
+                </div>
+                <!-- Mobile menu button -->
+                <button id="mobileMenuBtn" class="md:hidden text-primary hover:text-accent p-2">
+                    <i class="fas fa-bars text-2xl"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile menu -->
+    <div id="mobileMenu" class="hidden md:hidden border-t border-secondary">
+        <div class="px-2 pt-2 pb-3 space-y-1">
+            <a href="#" class="block px-3 py-2 rounded-md text-primary bg-secondary font-medium">Dashboard</a>
+            <a href="#" class="block px-3 py-2 rounded-md text-muted hover:bg-secondary hover:text-primary">Speaking</a>
+            <a href="#" class="block px-3 py-2 rounded-md text-muted hover:bg-secondary hover:text-primary">Reading</a>
+            <a href="#" class="block px-3 py-2 rounded-md text-muted hover:bg-secondary hover:text-primary">Writing</a>
+            <a href="#"
+                class="block px-3 py-2 rounded-md text-muted hover:bg-secondary hover:text-primary">Listening</a>
+        </div>
+        <div class="pt-4 pb-3 border-t border-secondary">
+            <div class="flex items-center px-5">
+                <img class="h-10 w-10 rounded-full" src="https://via.placeholder.com/40x40/F2630D/FFFFFF?text=U"
+                    alt="User">
+                <div class="ml-3">
+                    <div class="text-base font-medium text-primary">John Doe</div>
+                    <div class="text-sm text-muted">john@example.com</div>
+                </div>
+                <button class="ml-auto text-muted hover:text-accent">
+                    <i class="fas fa-bell text-xl"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</nav>

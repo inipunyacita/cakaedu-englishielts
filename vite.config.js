@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite'
 import { resolve } from 'path'
+import htmlInject from 'vite-plugin-html-inject'
 
 export default defineConfig({
     root: 'src',
@@ -12,4 +13,13 @@ export default defineConfig({
         port: 3000,
         open: true,
     },
+    plugins: [
+        htmlInject({
+            inject: {
+                data: {
+                    title: 'English IELTS',
+                },
+            },
+        }),
+    ],
 })
