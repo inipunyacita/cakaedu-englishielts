@@ -4,7 +4,7 @@ const N8N_CONFIG = {
     // WEBHOOK_URL: 'https://your-n8n-instance.com/webhook/your-webhook-id',
     // dev n8n webhook URLs
     // WEBHOOK_URL: 'https://n8n.cakatech.cloud/webhook/ielts-speaking',
-    
+
     // Alternative webhooks for different workflows
     WEBHOOKS: {
         chat: 'https://your-n8n-instance.com/webhook/chat',
@@ -13,13 +13,13 @@ const N8N_CONFIG = {
         speaking: 'https://n8n.cakatech.cloud/webhook/ielts-speaking' // IELTS Speaking Test webhook
         // UPDATE THIS URL ↑ with your actual n8n webhook URL
     },
-    
+
     // Enable test mode (simulates n8n response without actual API call)
-    TEST_MODE: false, // Set to false when your n8n workflow is ready and ACTIVE
-    
+    TEST_MODE: true, // Set to false when your n8n workflow is ready and ACTIVE
+
     // Timeout settings
     TIMEOUT: 30000, // 30 seconds
-    
+
     // Retry settings
     MAX_RETRIES: 3,
     RETRY_DELAY: 1000 // 1 second

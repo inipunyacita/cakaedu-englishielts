@@ -6,7 +6,7 @@ document.addEventListener('DOMContentLoaded', () => {
     console.log("Current Exam Session ID:", sessionId);
     // Initialize audio recorder
     const audioRecorder = new AudioRecorder();
-    
+
     // Initialize n8n client - UPDATE THIS WITH YOUR n8n WEBHOOK URL
     const N8N_SPEAKING_WEBHOOK = N8N_CONFIG.WEBHOOKS.speaking || 'https://n8n.cakatech.cloud/webhook/ielts-speaking';
     const n8nClient = new N8nClient(N8N_SPEAKING_WEBHOOK);
@@ -28,12 +28,11 @@ document.addEventListener('DOMContentLoaded', () => {
     // Update status message
     function updateStatus(message, type = 'info') {
         statusMessage.textContent = message;
-        statusMessage.className = `text-center text-muted min-h-[24px] text-sm sm:text-base px-4 ${
-            type === 'error' ? 'text-accent' :
+        statusMessage.className = `text-center text-muted min-h-[24px] text-sm sm:text-base px-4 ${type === 'error' ? 'text-accent' :
             type === 'success' ? 'text-accent' :
-            type === 'processing' ? 'text-primary' :
-            'text-muted'
-        }`;
+                type === 'processing' ? 'text-primary' :
+                    'text-muted'
+            }`;
     }
 
     // Format time for timer display
@@ -68,7 +67,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // Start recording
             try {
                 await audioRecorder.start();
-                
+
                 // Update UI
                 recordButton.classList.remove('bg-accent', 'hover:bg-accent/90');
                 recordButton.classList.add('bg-primary', 'hover:bg-primary/90');
@@ -76,10 +75,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 recordingIndicator.classList.remove('hidden');
                 audioResponseSection.classList.add('hidden');
                 updateStatus('Recording your response...', 'info');
-                
+
                 // Start timer
                 startTimer();
-                
+
             } catch (error) {
                 console.error('Error starting recording:', error);
                 updateStatus('Failed to start recording. Please check microphone permission.', 'error');
@@ -90,61 +89,72 @@ document.addEventListener('DOMContentLoaded', () => {
                 // Disable button during processing
                 recordButton.disabled = true;
                 updateStatus('Processing your recording...', 'processing');
-                
+
                 // Stop recording and get audio blob
                 const audioBlob = await audioRecorder.stop();
                 const duration = stopTimer();
-                
+
                 console.log('Audio recorded:', {
                     size: audioBlob.size,
                     type: audioBlob.type,
                     duration: duration
                 });
-                
+
                 // Update UI
                 recordButton.classList.remove('bg-primary', 'hover:bg-primary/90');
                 recordButton.classList.add('bg-accent', 'hover:bg-accent/90');
                 buttonText.innerHTML = '<i class="fas fa-microphone mr-2"></i>Start Speaking Test';
                 recordingIndicator.classList.add('hidden');
                 recordingTimer.textContent = '00:00';
-                
+
                 updateStatus('Sending to AI for analysis...', 'processing');
-                
+
                 // Check if test mode is enabled
                 if (N8N_CONFIG.TEST_MODE) {
                     console.log('TEST MODE: Simulating n8n response...');
                     // Simulate a delay
-                    await new Promise(resolve => setTimeout(resolve, 2000));
-                    
+                    const simulationDelay = new Promise((resolve, reject) => {
+                        setTimeout(() => {
+                            resolve("Success!");
+                        }, 3000);
+                    })
+
+                    simulationDelay.then((message) => {
+                        console.log('Success:', message);
+                    }).catch((error) => {
+                        console.error(error);
+                    });
+
+
                     // Create mock response
                     const response = {
                         success: true,
                         feedback: "**Test Mode Response**\n\nYour speaking test has been recorded successfully!\n\n**Duration:** " + duration + " seconds\n**Audio Size:** " + (audioBlob.size / 1024).toFixed(2) + " KB\n\n*This is a test response. Configure your n8n workflow and set TEST_MODE to false in n8n.config.js to get real AI feedback.*",
                         message: "Recording received successfully in test mode."
                     };
-                    
+
                     console.log('Test response:', response);
                     displayResults(response);
                     updateStatus('Test complete! (Using test mode)', 'success');
                 } else {
                     // Send audio to n8n workflow
                     console.log('Sending to n8n webhook:', N8N_SPEAKING_WEBHOOK);
-                    const response = await n8nClient.sendAudio(audioBlob, { 
-                        duration: duration, 
+                    const response = await n8nClient.sendAudio(audioBlob, {
+                        duration: duration,
                         sessionId: sessionId
                     });
-                    
+
                     // Alternative: Use base64 if your n8n workflow expects it
                     // const response = await n8nClient.sendAudioAsBase64(audioBlob, { duration });
-                    
+
                     console.log('n8n Response:', response);
-                    
+
                     // Display results
                     displayResults(response);
-                    
+
                     updateStatus('Analysis complete!', 'success');
                 }
-                
+
             } catch (error) {
                 console.error('Error processing recording:', error);
                 console.error('Error details:', {
@@ -152,7 +162,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     stack: error.stack
                 });
                 updateStatus(`Error: ${error.message || 'Please try again.'}`, 'error');
-                
+
                 // Reset UI on error
                 recordButton.classList.remove('bg-primary', 'hover:bg-primary/90');
                 recordButton.classList.add('bg-accent', 'hover:bg-accent/90');
@@ -173,11 +183,11 @@ document.addEventListener('DOMContentLoaded', () => {
         console.log('Has audioBase64?', !!(response.audioBase64 || response.audio_base64));
         console.log('Has feedback?', !!(response.feedback || response.text || response.message));
         console.log('audioResponseSection element:', audioResponseSection);
-        
+
         // Show the response section
         audioResponseSection.classList.remove('hidden');
         console.log('✓ Removed hidden class from audioResponseSection');
-        
+
         // Handle audio response
         if (response.audioUrl || response.audio_url || response.audioFile) {
             const audioUrl = response.audioUrl || response.audio_url || response.audioFile;
@@ -193,7 +203,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
             responseAudio.classList.add('hidden');
         }
-        
+
         // Handle text feedback
         if (response.feedback || response.text || response.message) {
             const feedback = response.feedback || response.text || response.message;
@@ -201,7 +211,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
             feedbackText.textContent = 'Analysis complete. Audio response available above.';
         }
-        
+
         // Scroll to results
         audioResponseSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
@@ -210,13 +220,13 @@ document.addEventListener('DOMContentLoaded', () => {
     function formatFeedback(text) {
         // Convert newlines to <br>
         let formatted = text.replace(/\n/g, '<br>');
-        
+
         // Convert **bold** to <strong>
         formatted = formatted.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-        
+
         // Convert *italic* to <em>
         formatted = formatted.replace(/\*(.+?)\*/g, '<em>$1</em>');
-        
+
         return formatted;
     }
 

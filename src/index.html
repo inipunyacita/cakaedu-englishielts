@@ -1,27 +1,14 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CakEdu - IELTS Learning Dashboard</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        primary: '#3D4249',
-                        secondary: '#CBD2D9',
-                        accent: '#F2630D',
-                        muted: '#6F8191'
-                    }
-                }
-            }
-        }
-    </script>
     <link rel="stylesheet" href="css/styles.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 </head>
+
 <body class="bg-secondary min-h-screen">
     <!-- Navigation Header -->
     <nav class="bg-white shadow-lg border-b border-secondary">
@@ -32,11 +19,14 @@
                         <h1 class="text-xl sm:text-2xl font-bold text-accent">CakEdu</h1>
                     </div>
                     <div class="hidden md:ml-6 md:flex md:space-x-8">
-                        <a href="#" class="text-primary border-b-2 border-accent px-1 pt-1 pb-1 text-sm font-medium">Dashboard</a>
-                        <a href="#" class="text-muted hover:text-primary px-1 pt-1 pb-1 text-sm font-medium">Speaking</a>
+                        <a href="#"
+                            class="text-primary border-b-2 border-accent px-1 pt-1 pb-1 text-sm font-medium">Dashboard</a>
+                        <a href="#"
+                            class="text-muted hover:text-primary px-1 pt-1 pb-1 text-sm font-medium">Speaking</a>
                         <a href="#" class="text-muted hover:text-primary px-1 pt-1 pb-1 text-sm font-medium">Reading</a>
                         <a href="#" class="text-muted hover:text-primary px-1 pt-1 pb-1 text-sm font-medium">Writing</a>
-                        <a href="#" class="text-muted hover:text-primary px-1 pt-1 pb-1 text-sm font-medium">Listening</a>
+                        <a href="#"
+                            class="text-muted hover:text-primary px-1 pt-1 pb-1 text-sm font-medium">Listening</a>
                     </div>
                 </div>
                 <div class="flex items-center space-x-2 sm:space-x-4">
@@ -44,7 +34,8 @@
                         <i class="fas fa-bell text-xl"></i>
                     </button>
                     <div class="hidden sm:flex items-center space-x-2">
-                        <img class="h-8 w-8 rounded-full" src="https://via.placeholder.com/32x32/F2630D/FFFFFF?text=U" alt="User">
+                        <img class="h-8 w-8 rounded-full" src="https://via.placeholder.com/32x32/F2630D/FFFFFF?text=U"
+                            alt="User">
                         <span class="text-sm font-medium text-primary">John Doe</span>
                     </div>
                     <!-- Mobile menu button -->
@@ -54,19 +45,24 @@
                 </div>
             </div>
         </div>
-        
+
         <!-- Mobile menu -->
         <div id="mobileMenu" class="hidden md:hidden border-t border-secondary">
             <div class="px-2 pt-2 pb-3 space-y-1">
                 <a href="#" class="block px-3 py-2 rounded-md text-primary bg-secondary font-medium">Dashboard</a>
-                <a href="#" class="block px-3 py-2 rounded-md text-muted hover:bg-secondary hover:text-primary">Speaking</a>
-                <a href="#" class="block px-3 py-2 rounded-md text-muted hover:bg-secondary hover:text-primary">Reading</a>
-                <a href="#" class="block px-3 py-2 rounded-md text-muted hover:bg-secondary hover:text-primary">Writing</a>
-                <a href="#" class="block px-3 py-2 rounded-md text-muted hover:bg-secondary hover:text-primary">Listening</a>
+                <a href="#"
+                    class="block px-3 py-2 rounded-md text-muted hover:bg-secondary hover:text-primary">Speaking</a>
+                <a href="#"
+                    class="block px-3 py-2 rounded-md text-muted hover:bg-secondary hover:text-primary">Reading</a>
+                <a href="#"
+                    class="block px-3 py-2 rounded-md text-muted hover:bg-secondary hover:text-primary">Writing</a>
+                <a href="#"
+                    class="block px-3 py-2 rounded-md text-muted hover:bg-secondary hover:text-primary">Listening</a>
             </div>
             <div class="pt-4 pb-3 border-t border-secondary">
                 <div class="flex items-center px-5">
-                    <img class="h-10 w-10 rounded-full" src="https://via.placeholder.com/40x40/F2630D/FFFFFF?text=U" alt="User">
+                    <img class="h-10 w-10 rounded-full" src="https://via.placeholder.com/40x40/F2630D/FFFFFF?text=U"
+                        alt="User">
                     <div class="ml-3">
                         <div class="text-base font-medium text-primary">John Doe</div>
                         <div class="text-sm text-muted">john@example.com</div>
@@ -151,46 +147,51 @@
                 <!-- Speaking Test Section -->
                 <div class="bg-white rounded-xl sm:rounded-2xl shadow-sm p-4 sm:p-6 lg:p-8 border border-secondary">
                     <div class="text-center mb-6 sm:mb-8">
-                        <div class="w-12 h-12 sm:w-16 sm:h-16 bg-secondary rounded-full flex items-center justify-center mx-auto mb-3 sm:mb-4">
+                        <div
+                            class="w-12 h-12 sm:w-16 sm:h-16 bg-secondary rounded-full flex items-center justify-center mx-auto mb-3 sm:mb-4">
                             <i class="fas fa-microphone text-xl sm:text-2xl text-accent"></i>
                         </div>
                         <h3 class="text-xl sm:text-2xl font-semibold text-primary mb-2">IELTS Speaking Practice</h3>
-                        <p class="text-sm sm:text-base text-muted">Start your speaking test and get AI-powered feedback</p>
+                        <p class="text-sm sm:text-base text-muted">Start your speaking test and get AI-powered feedback
+                        </p>
                     </div>
 
                     <!-- Recording Controls -->
                     <div class="flex flex-col items-center space-y-4 sm:space-y-6">
                         <!-- Visual Indicator -->
                         <div id="recordingIndicator" class="hidden">
-                            <div class="flex items-center space-x-2 sm:space-x-3 bg-secondary border-2 border-accent rounded-full px-4 py-2 sm:px-6 sm:py-3">
+                            <div
+                                class="flex items-center space-x-2 sm:space-x-3 bg-secondary border-2 border-accent rounded-full px-4 py-2 sm:px-6 sm:py-3">
                                 <div class="w-2 h-2 sm:w-3 sm:h-3 bg-accent rounded-full animate-pulse"></div>
                                 <span class="text-primary font-medium text-sm sm:text-base">Recording...</span>
-                                <span id="recordingTimer" class="text-primary font-mono text-sm sm:text-base">00:00</span>
+                                <span id="recordingTimer"
+                                    class="text-primary font-mono text-sm sm:text-base">00:00</span>
                             </div>
                         </div>
 
                         <!-- Control Button -->
-                        <button 
-                            id="recordButton" 
-                            class="group relative bg-accent hover:bg-accent/90 text-white font-semibold py-3 px-6 sm:py-4 sm:px-8 rounded-full transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-accent/30 shadow-lg text-sm sm:text-base"
-                        >
+                        <button id="recordButton"
+                            class="group relative bg-accent hover:bg-accent/90 text-white font-semibold py-3 px-6 sm:py-4 sm:px-8 rounded-full transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-accent/30 shadow-lg text-sm sm:text-base">
                             <span id="buttonText"><i class="fas fa-microphone mr-2"></i>Start Speaking Test</span>
                         </button>
 
                         <!-- Status Message -->
-                        <div id="statusMessage" class="text-center text-muted min-h-[24px] text-sm sm:text-base px-4"></div>
+                        <div id="statusMessage" class="text-center text-muted min-h-[24px] text-sm sm:text-base px-4">
+                        </div>
                     </div>
                 </div>
 
                 <!-- Audio Response Section -->
-                <div id="audioResponseSection" class="bg-white rounded-xl sm:rounded-2xl shadow-sm p-4 sm:p-6 lg:p-8 border border-secondary hidden">
+                <div id="audioResponseSection"
+                    class="bg-white rounded-xl sm:rounded-2xl shadow-sm p-4 sm:p-6 lg:p-8 border border-secondary hidden">
                     <h3 class="text-lg sm:text-xl font-semibold text-primary mb-3 sm:mb-4 flex items-center">
                         <i class="fas fa-robot text-accent mr-2"></i>
                         AI Feedback
                     </h3>
                     <div class="space-y-3 sm:space-y-4">
                         <audio id="responseAudio" controls class="w-full"></audio>
-                        <div id="feedbackText" class="text-primary p-3 sm:p-4 bg-secondary rounded-lg text-sm sm:text-base"></div>
+                        <div id="feedbackText"
+                            class="text-primary p-3 sm:p-4 bg-secondary rounded-lg text-sm sm:text-base"></div>
                     </div>
                 </div>
 
@@ -202,21 +203,25 @@
                             <div class="flex items-center flex-1 min-w-0">
                                 <i class="fas fa-microphone text-accent mr-2 sm:mr-3 text-sm sm:text-base"></i>
                                 <div class="flex-1 min-w-0">
-                                    <p class="font-medium text-primary text-sm sm:text-base truncate">Speaking Test #12</p>
+                                    <p class="font-medium text-primary text-sm sm:text-base truncate">Speaking Test #12
+                                    </p>
                                     <p class="text-xs sm:text-sm text-muted">2 hours ago</p>
                                 </div>
                             </div>
-                            <span class="px-2 py-1 sm:px-3 bg-accent text-white text-xs sm:text-sm rounded-full ml-2 flex-shrink-0">7.0</span>
+                            <span
+                                class="px-2 py-1 sm:px-3 bg-accent text-white text-xs sm:text-sm rounded-full ml-2 flex-shrink-0">7.0</span>
                         </div>
                         <div class="flex items-center justify-between p-2 sm:p-3 bg-secondary rounded-lg">
                             <div class="flex items-center flex-1 min-w-0">
                                 <i class="fas fa-microphone text-accent mr-2 sm:mr-3 text-sm sm:text-base"></i>
                                 <div class="flex-1 min-w-0">
-                                    <p class="font-medium text-primary text-sm sm:text-base truncate">Speaking Test #11</p>
+                                    <p class="font-medium text-primary text-sm sm:text-base truncate">Speaking Test #11
+                                    </p>
                                     <p class="text-xs sm:text-sm text-muted">1 day ago</p>
                                 </div>
                             </div>
-                            <span class="px-2 py-1 sm:px-3 bg-accent text-white text-xs sm:text-sm rounded-full ml-2 flex-shrink-0">6.5</span>
+                            <span
+                                class="px-2 py-1 sm:px-3 bg-accent text-white text-xs sm:text-sm rounded-full ml-2 flex-shrink-0">6.5</span>
                         </div>
                     </div>
                 </div>
@@ -228,19 +233,23 @@
                 <div class="bg-white rounded-xl sm:rounded-2xl shadow-sm p-4 sm:p-6 border border-secondary">
                     <h3 class="text-base sm:text-lg font-semibold text-primary mb-3 sm:mb-4">Quick Actions</h3>
                     <div class="space-y-2 sm:space-y-3">
-                        <button class="w-full flex items-center p-2 sm:p-3 text-left hover:bg-secondary rounded-lg transition-colors">
+                        <button
+                            class="w-full flex items-center p-2 sm:p-3 text-left hover:bg-secondary rounded-lg transition-colors">
                             <i class="fas fa-book text-accent mr-2 sm:mr-3 text-sm sm:text-base"></i>
                             <span class="font-medium text-primary text-sm sm:text-base">Start Reading Practice</span>
                         </button>
-                        <button class="w-full flex items-center p-2 sm:p-3 text-left hover:bg-secondary rounded-lg transition-colors">
+                        <button
+                            class="w-full flex items-center p-2 sm:p-3 text-left hover:bg-secondary rounded-lg transition-colors">
                             <i class="fas fa-headphones text-accent mr-2 sm:mr-3 text-sm sm:text-base"></i>
                             <span class="font-medium text-primary text-sm sm:text-base">Listening Exercise</span>
                         </button>
-                        <button class="w-full flex items-center p-2 sm:p-3 text-left hover:bg-secondary rounded-lg transition-colors">
+                        <button
+                            class="w-full flex items-center p-2 sm:p-3 text-left hover:bg-secondary rounded-lg transition-colors">
                             <i class="fas fa-pen text-accent mr-2 sm:mr-3 text-sm sm:text-base"></i>
                             <span class="font-medium text-primary text-sm sm:text-base">Writing Task</span>
                         </button>
-                        <button class="w-full flex items-center p-2 sm:p-3 text-left hover:bg-secondary rounded-lg transition-colors">
+                        <button
+                            class="w-full flex items-center p-2 sm:p-3 text-left hover:bg-secondary rounded-lg transition-colors">
                             <i class="fas fa-chart-bar text-accent mr-2 sm:mr-3 text-sm sm:text-base"></i>
                             <span class="font-medium text-primary text-sm sm:text-base">View Progress</span>
                         </button>
@@ -293,7 +302,8 @@
                 <!-- Tips -->
                 <div class="bg-primary rounded-xl sm:rounded-2xl shadow-sm p-4 sm:p-6 text-white">
                     <h3 class="text-base sm:text-lg font-semibold mb-2">💡 Daily Tip</h3>
-                    <p class="text-xs sm:text-sm opacity-90">Practice speaking for at least 15 minutes daily to improve your fluency and confidence.</p>
+                    <p class="text-xs sm:text-sm opacity-90">Practice speaking for at least 15 minutes daily to improve
+                        your fluency and confidence.</p>
                 </div>
             </div>
         </div>
@@ -303,14 +313,14 @@
         // Mobile menu toggle
         const mobileMenuBtn = document.getElementById('mobileMenuBtn');
         const mobileMenu = document.getElementById('mobileMenu');
-        
+
         mobileMenuBtn.addEventListener('click', () => {
             mobileMenu.classList.toggle('hidden');
             const icon = mobileMenuBtn.querySelector('i');
             icon.classList.toggle('fa-bars');
             icon.classList.toggle('fa-times');
         });
-        
+
         // Close mobile menu when clicking outside
         document.addEventListener('click', (e) => {
             if (!mobileMenuBtn.contains(e.target) && !mobileMenu.contains(e.target)) {
@@ -326,4 +336,5 @@
     <script src="js/n8nClient.js"></script>
     <script src="js/app.js"></script>
 </body>
+
 </html>
