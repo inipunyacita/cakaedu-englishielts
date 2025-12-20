@@ -59,7 +59,7 @@ class CreditsService {
     }
 
     /**
-     * Deduct credits when starting a test
+     * Deduct credits when starting a test - uses RPC function for CORS compatibility
      */
     async deductCredits(amount, testType, sessionId) {
         const user = authService.getUser();
@@ -68,62 +68,40 @@ class CreditsService {
         }
 
         try {
-            // 1. Check current balance (fresh from DB)
-            const balance = await this.getBalance();
-            if (balance < amount) {
+            // Use RPC function to deduct credits (bypasses CORS issues with PATCH)
+            const { data, error } = await supabase.rpc('deduct_credits', {
+                p_user_id: user.id,
+                p_amount: amount,
+                p_test_type: testType,
+                p_session_id: sessionId
+            });
+
+            if (error) {
+                console.error('RPC error:', error);
+                throw error;
+            }
+
+            console.log('RPC result:', data);
+
+            // Check if the function returned success
+            if (!data.success) {
                 return {
                     success: false,
-                    error: 'Insufficient credits',
-                    currentBalance: balance,
-                    required: amount
+                    error: data.error || 'Failed to deduct credits'
                 };
             }
 
-            // 2. Deduct credits from user profile
-            const newBalance = balance - amount;
-            const { error: updateError } = await supabase
-                .from('user_profiles')
-                .update({
-                    credits: newBalance,
-                    updated_at: new Date().toISOString()
-                })
-                .eq('id', user.id);
-
-            if (updateError) throw updateError;
-
-            // 3. Record the transaction
-            await supabase
-                .from('credit_transactions')
-                .insert({
-                    user_id: user.id,
-                    amount: -amount,
-                    type: 'test_deduction',
-                    description: `${testType} test`,
-                    test_session_id: sessionId
-                });
-
-            // 4. Create test session record
-            await supabase
-                .from('test_sessions')
-                .insert({
-                    user_id: user.id,
-                    session_id: sessionId,
-                    test_type: testType,
-                    credits_used: amount,
-                    status: 'active'
-                });
-
-            // 5. Refresh profile to update UI
+            // Refresh profile to update UI
             await authService.refreshProfile();
 
-            // 6. Dispatch event to update UI
+            // Dispatch event to update UI
             window.dispatchEvent(new CustomEvent('creditsUpdated', {
-                detail: { newBalance, deducted: amount }
+                detail: { newBalance: data.newBalance, deducted: amount }
             }));
 
             return {
                 success: true,
-                newBalance: newBalance,
+                newBalance: data.newBalance,
                 deducted: amount
             };
         } catch (error) {

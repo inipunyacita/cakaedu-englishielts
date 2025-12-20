@@ -23,6 +23,8 @@ function updateNavUI() {
     const user = authService.getUser();
     const profile = authService.getProfile();
 
+    console.log('updateNavUI called:', { user: !!user, profile: !!profile });
+
     const navCredits = document.getElementById('navCredits');
     const navCreditsAmount = document.getElementById('navCreditsAmount');
     const userMenuLoggedIn = document.getElementById('userMenuLoggedIn');
@@ -38,42 +40,54 @@ function updateNavUI() {
     const mobileUserEmail = document.getElementById('mobileUserEmail');
     const mobileCreditsAmount = document.getElementById('mobileCreditsAmount');
 
-    if (user && profile) {
-        // User is logged in
-        const initial = (profile.full_name || user.email || 'U').charAt(0).toUpperCase();
-        const displayName = profile.full_name || user.email?.split('@')[0] || 'User';
-        const credits = profile.credits?.toFixed(1) || '0';
+    // User is logged in (show logged in UI even if profile is loading)
+    if (user) {
+        const initial = (profile?.full_name || user.email || 'U').charAt(0).toUpperCase();
+        const displayName = profile?.full_name || user.email?.split('@')[0] || 'User';
+        const credits = profile?.credits?.toFixed(1) || '0';
 
-        // Desktop
-        navCredits?.classList.remove('hidden');
-        navCredits?.classList.add('flex');
+        // Desktop - Show user menu, hide login buttons
+        if (navCredits) {
+            navCredits.classList.remove('hidden');
+            navCredits.classList.add('flex');
+        }
         if (navCreditsAmount) navCreditsAmount.textContent = credits;
-        userMenuLoggedIn?.classList.remove('hidden');
-        userMenuLoggedIn?.classList.add('flex');
-        userMenuLoggedOut?.classList.add('hidden');
-        userMenuLoggedOut?.classList.remove('flex');
+        if (userMenuLoggedIn) {
+            userMenuLoggedIn.classList.remove('hidden');
+            userMenuLoggedIn.classList.add('flex');
+        }
+        if (userMenuLoggedOut) {
+            userMenuLoggedOut.classList.add('hidden');
+            userMenuLoggedOut.classList.remove('flex');
+        }
         if (userAvatar) userAvatar.textContent = initial;
         if (userName) userName.textContent = displayName;
 
-        // Mobile
-        mobileUserLoggedIn?.classList.remove('hidden');
-        mobileUserLoggedOut?.classList.add('hidden');
+        // Mobile - Show user section, hide login buttons
+        if (mobileUserLoggedIn) mobileUserLoggedIn.classList.remove('hidden');
+        if (mobileUserLoggedOut) mobileUserLoggedOut.classList.add('hidden');
         if (mobileUserAvatar) mobileUserAvatar.textContent = initial;
         if (mobileUserName) mobileUserName.textContent = displayName;
         if (mobileUserEmail) mobileUserEmail.textContent = user.email || '';
         if (mobileCreditsAmount) mobileCreditsAmount.textContent = credits;
     } else {
-        // User is logged out
-        navCredits?.classList.add('hidden');
-        navCredits?.classList.remove('flex');
-        userMenuLoggedIn?.classList.add('hidden');
-        userMenuLoggedIn?.classList.remove('flex');
-        userMenuLoggedOut?.classList.remove('hidden');
-        userMenuLoggedOut?.classList.add('flex');
+        // User is logged out - Show login buttons, hide user menu
+        if (navCredits) {
+            navCredits.classList.add('hidden');
+            navCredits.classList.remove('flex');
+        }
+        if (userMenuLoggedIn) {
+            userMenuLoggedIn.classList.add('hidden');
+            userMenuLoggedIn.classList.remove('flex');
+        }
+        if (userMenuLoggedOut) {
+            userMenuLoggedOut.classList.remove('hidden');
+            userMenuLoggedOut.classList.add('flex');
+        }
 
         // Mobile
-        mobileUserLoggedIn?.classList.add('hidden');
-        mobileUserLoggedOut?.classList.remove('hidden');
+        if (mobileUserLoggedIn) mobileUserLoggedIn.classList.add('hidden');
+        if (mobileUserLoggedOut) mobileUserLoggedOut.classList.remove('hidden');
     }
 }
 
@@ -87,9 +101,41 @@ window.addEventListener('creditsUpdated', () => {
     updateNavUI();
 });
 
+// ============================================
+// INACTIVITY TIMEOUT (1 hour = 3600000 ms)
+// ============================================
+const INACTIVITY_TIMEOUT = 60 * 60 * 1000; // 1 hour in milliseconds
+let inactivityTimer = null;
+
+function resetInactivityTimer() {
+    if (inactivityTimer) clearTimeout(inactivityTimer);
+
+    // Only set timer if user is logged in
+    if (authService.isAuthenticated()) {
+        inactivityTimer = setTimeout(async () => {
+            console.log('Session expired due to inactivity');
+            await authService.signOut();
+            alert('Your session has expired due to inactivity. Please log in again.');
+            window.location.href = '/login/login.html';
+        }, INACTIVITY_TIMEOUT);
+    }
+}
+
+// Reset timer on any user activity
+const activityEvents = ['mousedown', 'mousemove', 'keydown', 'scroll', 'touchstart', 'click'];
+activityEvents.forEach(event => {
+    document.addEventListener(event, resetInactivityTimer, { passive: true });
+});
+
+// Start timer on page load if logged in
+window.addEventListener('authStateChanged', () => {
+    resetInactivityTimer();
+});
+
 // Handle logout buttons
 document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('logoutBtn')?.addEventListener('click', async () => {
+        if (inactivityTimer) clearTimeout(inactivityTimer);
         const result = await authService.signOut();
         if (result.success) {
             window.location.href = '/login/login.html';
@@ -97,11 +143,15 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     document.getElementById('mobileLogoutBtn')?.addEventListener('click', async () => {
+        if (inactivityTimer) clearTimeout(inactivityTimer);
         const result = await authService.signOut();
         if (result.success) {
             window.location.href = '/login/login.html';
         }
     });
+
+    // Start inactivity timer on page load
+    resetInactivityTimer();
 });
 
 // Initialize

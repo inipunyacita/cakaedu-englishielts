@@ -12,11 +12,55 @@
 <body class="bg-secondary min-h-screen">
     <!-- Navigation Header -->
     <load src="/partials/nav.html" />
-
+    <!-- main feature speaking -->
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
+        <!-- stats -->
+        <load src="/partials/stats.html" />
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
             <!-- Main Content -->
-            <load src="/partials/speaking-test.html" />
+            <div class="lg:col-span-2 space-y-4 sm:space-y-6 lg:space-y-8">
+                <!-- Speaking Test Section -->
+                <div class="bg-white rounded-xl sm:rounded-2xl shadow-sm p-4 sm:p-6 lg:p-8 border border-secondary">
+                    <div class="text-center mb-6 sm:mb-8">
+                        <h3 class="text-xl sm:text-2xl font-semibold text-primary mb-2">IELTS Mockup Test</h3>
+                        <p class="text-sm sm:text-base text-muted mb-4">Start your mockup test and learn based on your
+                            feedback powered by AI</p>
+
+                        <!-- Recording Button -->
+                        <button id="recordButton"
+                            class="group relative bg-accent hover:bg-accent/90 text-white font-semibold py-3 px-6 sm:py-4 sm:px-8 rounded-full transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-accent/30 shadow-lg text-sm sm:text-base my-2">
+                            <span id="buttonText">Start Recording</span>
+                        </button>
+
+                        <!-- Recording Indicator (hidden by default) -->
+                        <div id="recordingIndicator" class="hidden mt-4">
+                            <div class="flex items-center justify-center gap-2">
+                                <span class="w-3 h-3 bg-red-500 rounded-full animate-pulse"></span>
+                                <span id="recordingTimer" class="text-lg font-mono text-red-500">00:00</span>
+                            </div>
+                        </div>
+
+                        <!-- Status Message -->
+                        <p id="statusMessage"
+                            class="text-center text-muted min-h-[24px] text-sm sm:text-base px-4 mt-4"></p>
+                    </div>
+                </div>
+
+                <!-- Audio Response Section -->
+                <load src="/partials/audio-response.html" />
+
+                <!-- Recent Tests -->
+                <load src="/partials/recent-tests.html" />
+            </div>
+            <!-- Sidebar -->
+            <div class="space-y-4 sm:space-y-6">
+                <!-- Quick Actions -->
+                <load src="/partials/quick-actions.html" />
+                <!-- Progress Chart -->
+                <load src="/partials/progress.html" />
+                <!-- Tips -->
+                <load src="/partials/daily-tip.html" />
+            </div>
         </div>
     </div>
 

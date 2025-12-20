@@ -15,7 +15,7 @@ const N8N_CONFIG = {
     },
 
     // Enable test mode (simulates n8n response without actual API call)
-    TEST_MODE: true, // Set to false when your n8n workflow is ready and ACTIVE
+    TEST_MODE: false, // Set to false when your n8n workflow is ready and ACTIVE
 
     // Timeout settings
     TIMEOUT: 30000, // 30 seconds
