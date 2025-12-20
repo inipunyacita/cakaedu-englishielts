@@ -20,7 +20,8 @@
                         class="nav-link text-muted hover:text-primary px-1 pt-1 pb-1 text-sm font-medium">Listening</a>
                 </div>
             </div>
-            <div class="flex items-center space-x-2 sm:space-x-4">
+            <!-- Desktop nav items (hidden on mobile) -->
+            <div id="navweb" class="hidden md:flex items-center space-x-2 sm:space-x-4">
                 <!-- Credits Display (shown when logged in) -->
                 <div id="navCredits"
                     class="hidden items-center space-x-1 bg-gradient-to-r from-accent to-orange-500 text-white px-3 py-1.5 rounded-full text-sm font-medium">
@@ -48,12 +49,12 @@
                         class="bg-accent hover:bg-accent/90 text-white text-sm font-medium px-4 py-2 rounded-lg transition-all">Sign
                         Up</a>
                 </div>
-
-                <!-- Mobile menu button -->
-                <button id="mobileMenuBtn" class="md:hidden text-primary hover:text-accent p-2">
-                    <i class="fas fa-bars text-2xl"></i>
-                </button>
             </div>
+
+            <!-- Mobile menu button (always visible on mobile) -->
+            <button id="mobileMenuBtn" class="md:hidden text-primary hover:text-accent p-2">
+                <i class="fas fa-bars text-2xl"></i>
+            </button>
         </div>
     </div>
 
