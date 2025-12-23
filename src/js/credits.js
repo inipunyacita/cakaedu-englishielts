@@ -11,7 +11,18 @@ class CreditsService {
      * Get user's current credit balance
      */
     async getBalance() {
-        const profile = await authService.refreshProfile();
+        console.log('[Credits] getBalance called');
+        // Use cached profile first to avoid stale connection issues
+        // The actual credit check happens in the RPC function when deducting
+        let profile = authService.getProfile();
+
+        // Only refresh if no cached profile (first load)
+        if (!profile) {
+            console.log('[Credits] No cached profile, refreshing...');
+            profile = await authService.refreshProfile();
+        }
+
+        console.log('[Credits] Using profile credits:', profile?.credits);
         return profile?.credits || 0;
     }
 
@@ -28,7 +39,9 @@ class CreditsService {
      * Returns an object with success status and appropriate message
      */
     async validateForTest(testType = 'speaking') {
+        console.log('[Credits] validateForTest called');
         const user = authService.getUser();
+        console.log('[Credits] user:', user ? 'logged in' : 'null');
 
         if (!user) {
             return {
@@ -39,7 +52,9 @@ class CreditsService {
             };
         }
 
+        console.log('[Credits] Getting balance...');
         const balance = await this.getBalance();
+        console.log('[Credits] Balance:', balance);
 
         if (balance < this.CREDITS_PER_TEST) {
             return {
@@ -68,13 +83,23 @@ class CreditsService {
         }
 
         try {
-            // Use RPC function to deduct credits (bypasses CORS issues with PATCH)
-            const { data, error } = await supabase.rpc('deduct_credits', {
+            console.log('[Credits] Calling deduct_credits RPC...');
+
+            // Add timeout to prevent hanging on stale connections
+            const timeoutMs = 10000; // 10 seconds
+            const rpcPromise = supabase.rpc('deduct_credits', {
                 p_user_id: user.id,
                 p_amount: amount,
                 p_test_type: testType,
                 p_session_id: sessionId
             });
+
+            const timeoutPromise = new Promise((_, reject) =>
+                setTimeout(() => reject(new Error('Connection timeout - please refresh the page and try again')), timeoutMs)
+            );
+
+            const { data, error } = await Promise.race([rpcPromise, timeoutPromise]);
+            console.log('[Credits] RPC completed');
 
             if (error) {
                 console.error('RPC error:', error);
@@ -91,8 +116,11 @@ class CreditsService {
                 };
             }
 
-            // Refresh profile to update UI
-            await authService.refreshProfile();
+            // Update cached profile with new balance directly (avoid refreshProfile which can hang)
+            const currentProfile = authService.getProfile();
+            if (currentProfile) {
+                currentProfile.credits = data.newBalance;
+            }
 
             // Dispatch event to update UI
             window.dispatchEvent(new CustomEvent('creditsUpdated', {

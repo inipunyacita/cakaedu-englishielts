@@ -2,8 +2,27 @@
 document.addEventListener('DOMContentLoaded', () => {
     // 1. Generate a unique ID for this exam session
     // This creates a random string like "session_9b1deb4d"
-    const sessionId = 'session_' + Math.random().toString(36).substr(2, 9);
+    let sessionId = 'session_' + Math.random().toString(36).substr(2, 9);
     console.log("Current Exam Session ID:", sessionId);
+
+    // Function to reset the session for a new test
+    // This is called after a test is completed to allow starting a fresh test
+    async function resetSession() {
+        sessionId = 'session_' + Math.random().toString(36).substr(2, 9);
+        creditsDeducted = false;
+        console.log("New Exam Session ID generated:", sessionId);
+
+        // Re-initialize auth to refresh the Supabase connection
+        if (window.authService) {
+            try {
+                window.authService.initialized = false; // Force re-initialization
+                await window.authService.initialize();
+                console.log("Auth service re-initialized for new session");
+            } catch (e) {
+                console.warn("Failed to re-initialize auth:", e);
+            }
+        }
+    }
     // Initialize audio recorder
     const audioRecorder = new AudioRecorder();
 
@@ -64,14 +83,23 @@ document.addEventListener('DOMContentLoaded', () => {
     // Track if credits have been deducted for this session
     let creditsDeducted = false;
 
+    // Track if exam is completed (to keep button disabled)
+    let examCompleted = false;
+
     // Handle record button click
     recordButton.addEventListener('click', async () => {
+        console.log('Button clicked! isRecording:', audioRecorder.getIsRecording(), 'disabled:', recordButton.disabled);
+
         if (!audioRecorder.getIsRecording()) {
             // Start recording - validate credits first
             try {
+                console.log('Entering start recording flow. creditsDeducted:', creditsDeducted, 'sessionId:', sessionId);
+
                 // Check if creditsService is available (module loaded)
                 if (window.creditsService && !creditsDeducted) {
+                    console.log('Validating credits...');
                     const validation = await window.creditsService.validateForTest('speaking');
+                    console.log('Validation result:', validation);
 
                     if (!validation.success) {
                         // Show appropriate modal based on error
@@ -104,8 +132,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
 
                     // Deduct credits before starting
+                    console.log('Deducting credits with sessionId:', sessionId);
                     updateStatus('Validating credits...', 'processing');
                     const deductResult = await window.creditsService.deductCredits(1.5, 'speaking', sessionId);
+                    console.log('Deduct result:', deductResult);
 
                     if (!deductResult.success) {
                         updateStatus(`Error: ${deductResult.error}`, 'error');
@@ -114,9 +144,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     creditsDeducted = true;
                     console.log('Credits deducted:', deductResult);
+                } else {
+                    console.log('Skipping credit check. creditsService:', !!window.creditsService, 'creditsDeducted:', creditsDeducted);
                 }
 
+                console.log('Starting audio recorder...');
                 await audioRecorder.start();
+                console.log('Audio recorder started successfully');
 
                 // Update UI
                 recordButton.classList.remove('bg-accent', 'hover:bg-accent/90');
@@ -186,6 +220,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     console.log('Test response:', response);
                     displayResults(response);
                     updateStatus('Test complete! (Using test mode)', 'success');
+
+                    // Reset session for next test (test mode always completes in one turn)
+                    resetSession();
                 } else {
                     // Send audio to n8n workflow
                     console.log('Sending to n8n webhook:', N8N_SPEAKING_WEBHOOK);
@@ -204,6 +241,52 @@ document.addEventListener('DOMContentLoaded', () => {
                     displayResults(response);
 
                     updateStatus('Analysis complete!', 'success');
+
+                    // Only reset session when the exam is truly finished
+                    // Check examState from n8n response headers (nextpart-Exam, status-Exam)
+                    const examState = response.examState || {};
+                    const nextPart = examState.nextPart || '';
+                    const status = examState.status || '';
+
+                    console.log('Exam state from n8n:', { nextPart, status });
+
+                    if (nextPart === 'FINISHED' || status === 'COMPLETED' || status === 'completed') {
+                        console.log('Exam completed! Page will refresh after audio finishes.');
+
+                        // Mark exam as completed to prevent button re-enable
+                        examCompleted = true;
+
+                        // Disable the button while waiting for audio to finish
+                        recordButton.disabled = true;
+                        buttonText.innerHTML = '<i class="fas fa-check-circle mr-2"></i>Test Completed';
+                        updateStatus('🎉 Test completed! Listen to the feedback, then page will refresh.', 'success');
+
+                        // Function to schedule page refresh
+                        const scheduleRefresh = () => {
+                            updateStatus('🎉 Test completed! Refreshing in 3 seconds...', 'success');
+                            setTimeout(() => {
+                                window.location.reload();
+                            }, 3000);
+                        };
+
+                        // Wait for audio to finish playing, then refresh
+                        if (responseAudio && responseAudio.src && !responseAudio.classList.contains('hidden')) {
+                            // Audio is available, wait for it to finish
+                            responseAudio.addEventListener('ended', scheduleRefresh, { once: true });
+                            // Fallback: if audio doesn't play within 60 seconds, refresh anyway
+                            setTimeout(() => {
+                                if (!responseAudio.ended) {
+                                    console.log('Audio playback timeout, refreshing anyway...');
+                                    scheduleRefresh();
+                                }
+                            }, 60000);
+                        } else {
+                            // No audio available, refresh after 3 seconds
+                            scheduleRefresh();
+                        }
+                    } else {
+                        console.log(`Exam in progress - next part: ${nextPart}, status: ${status}`);
+                    }
                 }
 
             } catch (error) {
@@ -221,7 +304,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 recordingIndicator.classList.add('hidden');
                 stopTimer();
             } finally {
-                recordButton.disabled = false;
+                // Only re-enable button if exam is not completed
+                if (!examCompleted) {
+                    recordButton.disabled = false;
+                }
             }
         }
     });

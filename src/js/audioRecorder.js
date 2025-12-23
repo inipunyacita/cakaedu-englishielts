@@ -14,17 +14,18 @@ class AudioRecorder {
     async initialize() {
         try {
             // Request microphone access
-            this.stream = await navigator.mediaDevices.getUserMedia({ 
+            this.stream = await navigator.mediaDevices.getUserMedia({
                 audio: {
                     echoCancellation: true,
                     noiseSuppression: true,
                     sampleRate: 44100
-                } 
+                }
             });
-            
-            // Create MediaRecorder instance
+
+            // Create MediaRecorder instance with lower bitrate to reduce file size
             this.mediaRecorder = new MediaRecorder(this.stream, {
-                mimeType: this.getSupportedMimeType()
+                mimeType: this.getSupportedMimeType(),
+                audioBitsPerSecond: 64000 // 64kbps - good quality for speech while keeping file size small
             });
 
             // Handle data available event
@@ -77,7 +78,7 @@ class AudioRecorder {
 
         // Clear previous chunks
         this.audioChunks = [];
-        
+
         // Start recording
         this.mediaRecorder.start();
         this.isRecording = true;
@@ -96,8 +97,8 @@ class AudioRecorder {
             }
 
             this.mediaRecorder.onstop = () => {
-                const audioBlob = new Blob(this.audioChunks, { 
-                    type: this.mediaRecorder.mimeType 
+                const audioBlob = new Blob(this.audioChunks, {
+                    type: this.mediaRecorder.mimeType
                 });
                 this.isRecording = false;
                 console.log('Recording stopped. Size:', audioBlob.size);

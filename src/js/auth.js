@@ -50,14 +50,17 @@ class AuthService {
      * Fetch user profile from database
      */
     async fetchProfile() {
+        console.log('[Auth] fetchProfile called, user:', this.user?.id);
         if (!this.user) return null;
 
         try {
+            console.log('[Auth] Querying user_profiles...');
             const { data, error } = await supabase
                 .from('user_profiles')
                 .select('*')
                 .eq('id', this.user.id)
                 .single();
+            console.log('[Auth] Query completed. data:', data, 'error:', error);
 
             if (error) {
                 console.error('Error fetching profile:', error);

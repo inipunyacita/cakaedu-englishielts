@@ -1,5 +1,8 @@
 // n8n Workflow Integration Client
 class N8nClient {
+    // Maximum audio file size (10MB - adjust based on your n8n server limits)
+    static MAX_AUDIO_SIZE = 10 * 1024 * 1024; // 10MB in bytes
+
     constructor(webhookUrl) {
         this.webhookUrl = webhookUrl;
     }
@@ -75,6 +78,15 @@ class N8nClient {
         try {
             console.log('Sending audio to n8n...');
 
+            // Check file size before sending
+            const fileSizeMB = (audioBlob.size / (1024 * 1024)).toFixed(2);
+            console.log(`Audio file size: ${fileSizeMB}MB`);
+
+            if (audioBlob.size > N8nClient.MAX_AUDIO_SIZE) {
+                const maxSizeMB = (N8nClient.MAX_AUDIO_SIZE / (1024 * 1024)).toFixed(0);
+                throw new Error(`Audio file too large (${fileSizeMB}MB). Maximum allowed size is ${maxSizeMB}MB. Please record a shorter response.`);
+            }
+
             const formData = new FormData();
             const audioFile = new File([audioBlob], 'speaking-test.webm', { type: audioBlob.type });
             formData.append('audio', audioFile);
@@ -103,21 +115,36 @@ class N8nClient {
             // --- NEW LOGIC TO HANDLE AUDIO RESPONSE ---
             const contentType = response.headers.get('content-type');
 
+            // Extract exam state from custom response headers
+            const examState = {
+                nextPart: response.headers.get('nextpart-Exam') || response.headers.get('nextpart-exam'),
+                status: response.headers.get('status-Exam') || response.headers.get('status-exam'),
+                turn: response.headers.get('turn-Exam') || response.headers.get('turn-exam')
+            };
+            console.log('Exam state from headers:', examState);
+
             // If n8n sends back an audio file (Binary)
             if (contentType && contentType.includes('audio')) {
                 console.log('Received audio response from n8n');
                 const responseBlob = await response.blob();
                 // Create a URL for the audio and return it so your app can play it
                 const audioUrl = URL.createObjectURL(responseBlob);
-                return { success: true, audioUrl: audioUrl, type: 'audio' };
+                return {
+                    success: true,
+                    audioUrl: audioUrl,
+                    type: 'audio',
+                    examState: examState
+                };
             }
 
             // If n8n sends back JSON (Text)
             else if (contentType && contentType.includes('application/json')) {
-                return await response.json();
+                const jsonData = await response.json();
+                // Merge examState from headers with JSON data
+                return { ...jsonData, examState: examState };
             }
 
-            return { success: false, message: "Unknown response format" };
+            return { success: false, message: "Unknown response format", examState: examState };
 
         } catch (error) {
             console.error('Error sending audio to n8n:', error);
