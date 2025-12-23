@@ -191,7 +191,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     console.log('Sending to n8n webhook:', N8N_SPEAKING_WEBHOOK);
                     const response = await n8nClient.sendAudio(audioBlob, {
                         duration: duration,
-                        sessionId: sessionId
+                        sessionId: sessionId,
+                        userId: window.authService?.getUser()?.id || null
                     });
 
                     // Alternative: Use base64 if your n8n workflow expects it

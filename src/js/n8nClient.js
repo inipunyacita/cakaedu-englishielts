@@ -45,7 +45,7 @@ class N8nClient {
         try {
             const queryString = new URLSearchParams(params).toString();
             const url = `${this.webhookUrl}?${queryString}`;
-            
+
             const response = await fetch(url, {
                 method: 'GET',
                 headers: {
@@ -74,16 +74,18 @@ class N8nClient {
     async sendAudio(audioBlob, metadata = {}) {
         try {
             console.log('Sending audio to n8n...');
-            
+
             const formData = new FormData();
             const audioFile = new File([audioBlob], 'speaking-test.webm', { type: audioBlob.type });
-            formData.append('audio', audioFile); 
-            
+            formData.append('audio', audioFile);
+
             // Add metadata if needed
             formData.append('metadata', JSON.stringify({
                 timestamp: new Date().toISOString(),
                 // Extract sessionId from the metadata object we passed in Step 1
                 sessionId: metadata.sessionId,
+                // Extract userId from the metadata object we passed in Step 1
+                userId: metadata.userId,
                 ...metadata
             }));
 
@@ -92,13 +94,15 @@ class N8nClient {
                 body: formData
             });
 
+            console.log(metadata)
+
             if (!response.ok) {
                 throw new Error(`HTTP error! status: ${response.status}`);
             }
 
             // --- NEW LOGIC TO HANDLE AUDIO RESPONSE ---
             const contentType = response.headers.get('content-type');
-            
+
             // If n8n sends back an audio file (Binary)
             if (contentType && contentType.includes('audio')) {
                 console.log('Received audio response from n8n');
@@ -106,8 +110,8 @@ class N8nClient {
                 // Create a URL for the audio and return it so your app can play it
                 const audioUrl = URL.createObjectURL(responseBlob);
                 return { success: true, audioUrl: audioUrl, type: 'audio' };
-            } 
-            
+            }
+
             // If n8n sends back JSON (Text)
             else if (contentType && contentType.includes('application/json')) {
                 return await response.json();
@@ -132,7 +136,7 @@ class N8nClient {
         try {
             // Convert blob to base64
             const base64Audio = await this.blobToBase64(audioBlob);
-            
+
             const response = await fetch(this.webhookUrl, {
                 method: 'POST',
                 headers: {
