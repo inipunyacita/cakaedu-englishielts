@@ -5,7 +5,15 @@
         AI Feedback
     </h3>
     <div class="space-y-3 sm:space-y-4">
-        <audio id="responseAudio" controls class="w-full"></audio>
+        <!-- Audio player with autoplay for realtime mode -->
+        <audio id="responseAudio" controls autoplay class="w-full"></audio>
+
+        <!-- Live transcript for realtime mode -->
+        <div id="liveTranscript"
+            class="hidden text-primary p-3 sm:p-4 bg-secondary rounded-lg text-sm sm:text-base max-h-48 overflow-y-auto">
+        </div>
+
+        <!-- Text feedback for traditional mode -->
         <div id="feedbackText" class="text-primary p-3 sm:p-4 bg-secondary rounded-lg text-sm sm:text-base"></div>
     </div>
 </div>

@@ -1,5 +1,34 @@
 // n8n Configuration
 const N8N_CONFIG = {
+    // ========================================
+    // REALTIME MODE CONFIGURATION
+    // ========================================
+    // Enable realtime mode (uses OpenAI Realtime API instead of n8n workflow)
+    // Set to true for seamless real-time conversation
+    // Set to false to use traditional click-based n8n workflow
+    REALTIME_MODE: true,
+
+    // Realtime API configuration
+    REALTIME: {
+        // Endpoint to fetch ephemeral token (your n8n webhook or custom endpoint)
+        TOKEN_ENDPOINT: 'https://n8n.cakatech.cloud/webhook/realtime-token',
+        // Endpoint to update exam state in database (called when AI triggers function)
+        UPDATE_EXAM_STATE_ENDPOINT: 'https://n8n.cakatech.cloud/webhook/update-exam-state',
+        // OpenAI Realtime model to use
+        MODEL: 'gpt-4o-mini-realtime-preview-2024-12-17',
+        // Voice for AI responses: 'alloy', 'echo', 'shimmer', 'ash', 'ballad', 'coral', 'sage', 'verse'
+        VOICE: 'alloy',
+        // Turn detection mode: 'server_vad' (recommended) or 'none' (manual)
+        TURN_DETECTION: 'server_vad',
+        // Silence threshold in ms before AI starts responding (only for server_vad)
+        SILENCE_DURATION_MS: 800,
+        // Input audio transcription (for debugging/display)
+        INPUT_AUDIO_TRANSCRIPTION: true
+    },
+
+    // ========================================
+    // TRADITIONAL N8N WORKFLOW CONFIGURATION
+    // ========================================
     // production n8n webhook URLs
     // WEBHOOK_URL: 'https://your-n8n-instance.com/webhook/your-webhook-id',
     // dev n8n webhook URLs

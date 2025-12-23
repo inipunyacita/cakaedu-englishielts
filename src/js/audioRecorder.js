@@ -44,6 +44,17 @@ class AudioRecorder {
     }
 
     /**
+     * Get raw MediaStream for WebRTC usage
+     * @returns {Promise<MediaStream>}
+     */
+    async getStream() {
+        if (!this.stream) {
+            await this.initialize();
+        }
+        return this.stream;
+    }
+
+    /**
      * Get supported MIME type for recording
      * @returns {string} - MIME type
      */

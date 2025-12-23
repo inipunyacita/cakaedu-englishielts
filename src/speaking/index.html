@@ -40,6 +40,15 @@
                             </div>
                         </div>
 
+                        <!-- Realtime Status (for Realtime Mode) -->
+                        <div id="realtimeStatus" class="hidden mt-4">
+                            <div class="flex items-center justify-center gap-2">
+                                <span id="connectionIndicator"
+                                    class="w-3 h-3 bg-green-500 rounded-full animate-pulse"></span>
+                                <span id="connectionText" class="text-sm text-muted">Connected - Speak naturally</span>
+                            </div>
+                        </div>
+
                         <!-- Status Message -->
                         <p id="statusMessage"
                             class="text-center text-muted min-h-[24px] text-sm sm:text-base px-4 mt-4"></p>
@@ -151,6 +160,7 @@
     <script src="/config/n8n.config.js"></script>
     <script src="/js/audioRecorder.js"></script>
     <script src="/js/n8nClient.js"></script>
+    <script src="/js/realtimeClient.js"></script>
     <script src="/js/app.js"></script>
 </body>
 
