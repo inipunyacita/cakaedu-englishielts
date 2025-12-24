@@ -10,6 +10,9 @@ const N8N_CONFIG = {
 
     // Realtime API configuration
     REALTIME: {
+        // MOCK MODE - Set to true for free testing (uses browser TTS, no OpenAI API calls)
+        MOCK_MODE: true,
+
         // Endpoint to fetch ephemeral token (your n8n webhook or custom endpoint)
         TOKEN_ENDPOINT: 'https://n8n.cakatech.cloud/webhook/realtime-token',
         // Endpoint to update exam state in database (called when AI triggers function)
@@ -23,7 +26,19 @@ const N8N_CONFIG = {
         // Silence threshold in ms before AI starts responding (only for server_vad)
         SILENCE_DURATION_MS: 800,
         // Input audio transcription (for debugging/display)
-        INPUT_AUDIO_TRANSCRIPTION: true
+        INPUT_AUDIO_TRANSCRIPTION: true,
+
+        // ========================================
+        // SESSION TIMEOUT SETTINGS
+        // ========================================
+        // Time in ms to wait before prompting silent user
+        USER_PROMPT_TIMEOUT_MS: 15000, // 15 seconds - prompt user if silent
+        // Time in ms after prompt to skip to next question
+        USER_SKIP_TIMEOUT_MS: 10000, // 10 seconds after prompt - skip
+        // Time in ms before warning user that test is taking too long
+        SESSION_WARNING_TIMEOUT_MS: 900000, // 15 minutes
+        // Maximum session duration in ms before auto-ending
+        SESSION_MAX_DURATION_MS: 1200000 // 20 minutes
     },
 
     // ========================================

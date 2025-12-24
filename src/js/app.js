@@ -36,9 +36,17 @@ document.addEventListener('DOMContentLoaded', () => {
     let n8nClient = null;
 
     if (isRealtimeMode) {
-        // Realtime mode: Use WebRTC with OpenAI Realtime API
-        console.log('[App] Initializing in REALTIME MODE');
-        realtimeClient = new RealtimeClient(N8N_CONFIG.REALTIME);
+        // Realtime mode: Use WebRTC with OpenAI Realtime API (or Mock for testing)
+        const isMockMode = N8N_CONFIG.REALTIME.MOCK_MODE === true;
+
+        if (isMockMode) {
+            console.log('[App] Initializing in MOCK MODE (free testing, no API calls)');
+            realtimeClient = new MockRealtimeClient(N8N_CONFIG.REALTIME);
+        } else {
+            console.log('[App] Initializing in REALTIME MODE (OpenAI API)');
+            realtimeClient = new RealtimeClient(N8N_CONFIG.REALTIME);
+        }
+
         setupRealtimeEventHandlers();
     } else {
         // Traditional mode: Use n8n workflow
@@ -149,6 +157,10 @@ document.addEventListener('DOMContentLoaded', () => {
             console.log('[App] Exam completed!');
             examCompleted = true;
             handleExamComplete();
+            // Auto-reload page after exam completion
+            setTimeout(() => {
+                window.location.reload();
+            }, 2000); // 2 second delay to show completion message
         });
     }
 
@@ -250,9 +262,29 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // ==========================================
+    // MOCK MODE KEYBOARD SHORTCUT
+    // ==========================================
+    if (N8N_CONFIG.REALTIME?.MOCK_MODE === true) {
+        console.log('[App] Mock Mode: Press SPACEBAR to simulate user response');
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && realtimeClient?.isConnected && !e.target.matches('input, textarea')) {
+                e.preventDefault();
+                console.log('[MockMode] Simulating user response...');
+                realtimeClient.simulateUserResponse?.();
+            }
+        });
+    }
+
+    // ==========================================
     // CREDIT VALIDATION (Shared between modes)
     // ==========================================
     async function validateAndDeductCredits() {
+        // Skip credit validation in mock mode
+        if (N8N_CONFIG.REALTIME?.MOCK_MODE === true) {
+            console.log('[MockMode] Skipping credit validation');
+            return;
+        }
+
         if (window.creditsService && !creditsDeducted) {
             console.log('Validating credits...');
             const validation = await window.creditsService.validateForTest('speaking');
@@ -321,10 +353,43 @@ document.addEventListener('DOMContentLoaded', () => {
     // ==========================================
     async function handleRealtimeModeClick() {
         if (!realtimeClient.getIsConnected()) {
+            // Confirm before starting test
+            const startConfirm = await Swal.fire({
+                title: 'Start Speaking Test?',
+                html: `
+                    <p class="mb-2">You are about to begin the IELTS Speaking Test.</p>
+                    <ul class="text-left text-sm text-gray-600 mt-3">
+                        <li>• This will deduct <strong>1 credit</strong> from your account</li>
+                        <li>• The test takes approximately <strong>11-14 minutes</strong></li>
+                        <li>• Ensure your <strong>microphone is working</strong></li>
+                        <li>• Find a <strong>quiet environment</strong></li>
+                    </ul>
+                `,
+                icon: 'info',
+                showCancelButton: true,
+                confirmButtonColor: '#F97316',
+                cancelButtonColor: '#6B7280',
+                confirmButtonText: 'Start Test',
+                cancelButtonText: 'Cancel'
+            });
+
+            if (!startConfirm.isConfirmed) {
+                return; // User cancelled
+            }
+
             // Start realtime session
             try {
                 recordButton.disabled = true;
                 updateStatus('Connecting to AI examiner...', 'processing');
+
+                // Cache auth token NOW (before connection, while everything is stable)
+                try {
+                    const session = await window.supabase?.auth?.getSession?.();
+                    window.cachedAuthToken = session?.data?.session?.access_token;
+                    console.log('[App] Cached auth token at start:', !!window.cachedAuthToken);
+                } catch (e) {
+                    console.warn('[App] Failed to cache auth token at start:', e);
+                }
 
                 // Validate and deduct credits first
                 await validateAndDeductCredits();
@@ -349,14 +414,122 @@ document.addEventListener('DOMContentLoaded', () => {
                 updateRealtimeUI('disconnected');
             }
         } else {
-            // End realtime session early
+            // Confirm before ending test
+            const endConfirm = await Swal.fire({
+                title: 'End Speaking Test?',
+                text: 'Are you sure you want to end the test early? Your progress will be saved.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#EF4444',
+                cancelButtonColor: '#6B7280',
+                confirmButtonText: 'Yes, End Test',
+                cancelButtonText: 'Continue Test'
+            });
+
+            if (!endConfirm.isConfirmed) {
+                return; // User cancelled
+            }
+
+            // End realtime session - STOP AI IMMEDIATELY
             recordButton.disabled = true;
             updateStatus('Ending session...', 'processing');
-            await realtimeClient.disconnect();
+
+            // CACHE session info immediately
+            const cachedSessionId = realtimeClient?.sessionId;
+            const cachedTurnCount = realtimeClient?.turnCounter || 1;
+            console.log('[App] Cached session ID:', cachedSessionId);
+            console.log('[App] Cached turn count:', cachedTurnCount);
+
+            // DISCONNECT IMMEDIATELY - don't wait for anything
+            realtimeClient.disconnect().catch(e => console.warn('Disconnect error:', e));
+
+            // Get auth token - use cached token from session start (priority 1)
+            let authToken = window.cachedAuthToken;
+            console.log('[App] Using cached auth token from start:', !!authToken);
+
+            // Fallback: try getSession if no cached token
+            if (!authToken) {
+                try {
+                    const session = await Promise.race([
+                        window.supabase?.auth?.getSession?.(),
+                        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 1500))
+                    ]);
+                    authToken = session?.data?.session?.access_token;
+                    console.log('[App] Got auth token from getSession:', !!authToken);
+                } catch (e) {
+                    console.warn('[App] getSession failed:', e.message);
+                }
+            }
+
+            // Fallback 2: try localStorage directly
+            if (!authToken) {
+                try {
+                    const supabaseUrl = 'https://pdmgqwsprnymhjqxfqxc.supabase.co';
+                    const storageKey = `sb-${supabaseUrl.split('//')[1].split('.')[0]}-auth-token`;
+                    const stored = localStorage.getItem(storageKey);
+                    if (stored) {
+                        const parsed = JSON.parse(stored);
+                        authToken = parsed?.access_token;
+                        console.log('[App] Got auth token from localStorage:', !!authToken);
+                    }
+                } catch (e) {
+                    console.warn('[App] localStorage fallback failed:', e);
+                }
+            }
+
             updateRealtimeUI('disconnected');
-            updateStatus('Session ended. Click to start a new test.', 'info');
-            recordButton.disabled = false;
-            await resetSession();
+            updateStatus('Saving progress...', 'processing');
+
+            console.log('[App] Auth check - token:', !!authToken, 'sessionId:', !!cachedSessionId);
+
+            // Update database - ALWAYS try if we have sessionId
+            if (cachedSessionId) {
+                try {
+                    const endpoint = 'https://n8n.cakatech.cloud/webhook/update-exam-state';
+
+                    console.log('[App] Sending database update...');
+
+                    const response = await fetch(endpoint, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            ...(authToken ? { 'Authorization': `Bearer ${authToken}` } : {})
+                        },
+                        body: JSON.stringify({
+                            session_id: cachedSessionId,
+                            user_id: window.authService?.getUser()?.id || null,
+                            turn_count: cachedTurnCount,
+                            current_part: 'FINISHED',
+                            status: 'completed',
+                            timestamp: new Date().toISOString()
+                        })
+                    });
+
+                    console.log('[App] Database update response:', response.status);
+                } catch (e) {
+                    console.warn('[App] Database update error:', e.message);
+                }
+            } else {
+                console.warn('[App] No session ID available');
+            }
+
+            // Wait a moment for database write to complete
+            console.log('[App] Waiting for database write to commit...');
+            await new Promise(r => setTimeout(r, 1000));
+
+            updateStatus('Session ended. Reloading page...', 'info');
+
+            // Reset session (ignore errors, with timeout)
+            try {
+                const resetPromise = resetSession();
+                await Promise.race([resetPromise, new Promise(r => setTimeout(r, 1000))]);
+            } catch (e) {
+                console.warn('Reset session error:', e);
+            }
+
+            // Force reload page (hard refresh)
+            console.log('[App] Forcing page reload...');
+            window.location.href = window.location.href;
         }
     }
 
