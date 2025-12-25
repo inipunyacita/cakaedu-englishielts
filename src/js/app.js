@@ -140,6 +140,7 @@ document.addEventListener('DOMContentLoaded', () => {
             console.log('[App] Switching to Real-Time AI mode');
             updateTabUI('realtime');
             initializeClient('realtime');
+            updateStatus('', 'info'); // Clear any previous status
         }
     });
 
@@ -148,6 +149,7 @@ document.addEventListener('DOMContentLoaded', () => {
             console.log('[App] Switching to Click-Based mode');
             updateTabUI('clickbased');
             initializeClient('clickbased');
+            updateStatus('', 'info'); // Clear any previous status
         }
     });
 
@@ -204,7 +206,10 @@ document.addEventListener('DOMContentLoaded', () => {
         realtimeClient.onDisconnected(() => {
             console.log('[App] Realtime disconnected');
             updateRealtimeUI('disconnected');
-            updateStatus('Session ended.', 'info');
+            // Only show session ended message if we're in realtime mode
+            if (currentMode === 'realtime') {
+                updateStatus('Session ended.', 'info');
+            }
         });
 
         realtimeClient.onSpeechStarted(() => {
