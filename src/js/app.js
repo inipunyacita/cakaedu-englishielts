@@ -29,32 +29,45 @@ document.addEventListener('DOMContentLoaded', () => {
     // ==========================================
     // CLIENT INITIALIZATION
     // ==========================================
-    // Initialize clients based on mode
-    const isRealtimeMode = N8N_CONFIG.REALTIME_MODE;
+    // Current mode (can be switched via tabs)
+    let currentMode = N8N_CONFIG.REALTIME_MODE ? 'realtime' : 'clickbased';
     let realtimeClient = null;
     let audioRecorder = null;
     let n8nClient = null;
 
-    if (isRealtimeMode) {
-        // Realtime mode: Use WebRTC with OpenAI Realtime API (or Mock for testing)
-        const isMockMode = N8N_CONFIG.REALTIME.MOCK_MODE === true;
-
-        if (isMockMode) {
-            console.log('[App] Initializing in MOCK MODE (free testing, no API calls)');
-            realtimeClient = new MockRealtimeClient(N8N_CONFIG.REALTIME);
-        } else {
-            console.log('[App] Initializing in REALTIME MODE (OpenAI API)');
-            realtimeClient = new RealtimeClient(N8N_CONFIG.REALTIME);
+    // Initialize client based on current mode
+    function initializeClient(mode) {
+        // Cleanup existing clients if any
+        if (realtimeClient) {
+            realtimeClient.disconnect?.();
+            realtimeClient = null;
         }
 
-        setupRealtimeEventHandlers();
-    } else {
-        // Traditional mode: Use n8n workflow
-        console.log('[App] Initializing in TRADITIONAL MODE');
-        audioRecorder = new AudioRecorder();
-        const N8N_SPEAKING_WEBHOOK = N8N_CONFIG.WEBHOOKS.speaking || 'https://n8n.cakatech.cloud/webhook/ielts-speaking';
-        n8nClient = new N8nClient(N8N_SPEAKING_WEBHOOK);
+        if (mode === 'realtime') {
+            const isMockMode = N8N_CONFIG.REALTIME.MOCK_MODE === true;
+            if (isMockMode) {
+                console.log('[App] Initializing in MOCK MODE (free testing, no API calls)');
+                realtimeClient = new MockRealtimeClient(N8N_CONFIG.REALTIME);
+            } else {
+                console.log('[App] Initializing in REALTIME MODE (OpenAI API)');
+                realtimeClient = new RealtimeClient(N8N_CONFIG.REALTIME);
+            }
+            setupRealtimeEventHandlers();
+        } else {
+            console.log('[App] Initializing in CLICK-BASED MODE');
+            if (!audioRecorder) {
+                audioRecorder = new AudioRecorder();
+            }
+            if (!n8nClient) {
+                const N8N_SPEAKING_WEBHOOK = N8N_CONFIG.WEBHOOKS.speaking || 'https://n8n.cakatech.cloud/webhook/ielts-speaking';
+                n8nClient = new N8nClient(N8N_SPEAKING_WEBHOOK);
+            }
+        }
+        currentMode = mode;
     }
+
+    // Initial client setup
+    initializeClient(currentMode);
 
     // ==========================================
     // DOM ELEMENTS
@@ -81,6 +94,65 @@ document.addEventListener('DOMContentLoaded', () => {
     let startTime = 0;
     let creditsDeducted = false;
     let examCompleted = false;
+
+    // ==========================================
+    // MODE TAB SWITCHING
+    // ==========================================
+    const realtimeTab = document.getElementById('realtimeTab');
+    const clickBasedTab = document.getElementById('clickBasedTab');
+    const modeDescText = document.getElementById('modeDescText');
+
+    const modeDescriptions = {
+        realtime: 'Continuous AI conversation with instant responses',
+        clickbased: 'Record your answer, then receive AI feedback'
+    };
+
+    function updateTabUI(selectedMode) {
+        // Update tab visual state
+        if (selectedMode === 'realtime') {
+            realtimeTab?.classList.add('bg-white', 'text-primary', 'shadow-sm');
+            realtimeTab?.classList.remove('text-muted');
+            clickBasedTab?.classList.remove('bg-white', 'text-primary', 'shadow-sm');
+            clickBasedTab?.classList.add('text-muted');
+        } else {
+            clickBasedTab?.classList.add('bg-white', 'text-primary', 'shadow-sm');
+            clickBasedTab?.classList.remove('text-muted');
+            realtimeTab?.classList.remove('bg-white', 'text-primary', 'shadow-sm');
+            realtimeTab?.classList.add('text-muted');
+        }
+
+        // Update description
+        if (modeDescText) {
+            modeDescText.textContent = modeDescriptions[selectedMode];
+        }
+
+        // Update button text
+        if (buttonText) {
+            buttonText.innerHTML = selectedMode === 'realtime'
+                ? '<i class="fas fa-microphone mr-2"></i>Start Speaking Test'
+                : '<i class="fas fa-circle text-red-500 mr-2"></i>Start Recording';
+        }
+    }
+
+    // Tab click handlers
+    realtimeTab?.addEventListener('click', () => {
+        if (currentMode !== 'realtime') {
+            console.log('[App] Switching to Real-Time AI mode');
+            updateTabUI('realtime');
+            initializeClient('realtime');
+        }
+    });
+
+    clickBasedTab?.addEventListener('click', () => {
+        if (currentMode !== 'clickbased') {
+            console.log('[App] Switching to Click-Based mode');
+            updateTabUI('clickbased');
+            initializeClient('clickbased');
+        }
+    });
+
+    // Set initial tab state
+    updateTabUI(currentMode);
 
     // ==========================================
     // UTILITY FUNCTIONS
@@ -286,8 +358,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (window.creditsService && !creditsDeducted) {
-            console.log('Validating credits...');
-            const validation = await window.creditsService.validateForTest('speaking');
+            // Determine credit requirement based on mode
+            const creditAmount = currentMode === 'realtime' ? 5 : 1.5;
+            console.log(`[Credits] Validating ${creditAmount} credits for ${currentMode} mode`);
+            const validation = await window.creditsService.validateForTest('speaking', creditAmount);
             console.log('Validation result:', validation);
 
             if (!validation.success) {
@@ -319,9 +393,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
 
-            // Deduct credits
-            updateStatus('Validating credits...', 'processing');
-            const deductResult = await window.creditsService.deductCredits(1.5, 'speaking', sessionId);
+            // Deduct credits - use same amount as validated above
+            updateStatus('Deducting credits...', 'processing');
+            console.log(`[Credits] Deducting ${creditAmount} credits for ${currentMode} mode`);
+            const deductResult = await window.creditsService.deductCredits(creditAmount, 'speaking', sessionId);
 
             if (!deductResult.success) {
                 updateStatus(`Error: ${deductResult.error}`, 'error');
@@ -337,13 +412,13 @@ document.addEventListener('DOMContentLoaded', () => {
     // MAIN BUTTON HANDLER
     // ==========================================
     recordButton.addEventListener('click', async () => {
-        console.log('Button clicked!');
+        console.log('Button clicked! Mode:', currentMode);
 
-        if (isRealtimeMode) {
+        if (currentMode === 'realtime') {
             // Realtime mode handling
             await handleRealtimeModeClick();
         } else {
-            // Traditional mode handling
+            // Click-based/Traditional mode handling
             await handleTraditionalModeClick();
         }
     });

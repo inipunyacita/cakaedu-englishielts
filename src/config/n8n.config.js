@@ -11,7 +11,7 @@ const N8N_CONFIG = {
     // Realtime API configuration
     REALTIME: {
         // MOCK MODE - Set to true for free testing (uses browser TTS, no OpenAI API calls)
-        MOCK_MODE: true,
+        MOCK_MODE: false,
 
         // Endpoint to fetch ephemeral token (your n8n webhook or custom endpoint)
         TOKEN_ENDPOINT: 'https://n8n.cakatech.cloud/webhook/realtime-token',

@@ -18,11 +18,41 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <!-- stats -->
         <load src="/partials/stats.html" />
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8 lg:items-stretch">
             <!-- Main Content -->
-            <div class="lg:col-span-2 space-y-4 sm:space-y-6 lg:space-y-8">
+            <div class="lg:col-span-2 flex flex-col space-y-4 sm:space-y-6 lg:space-y-8">
                 <!-- Speaking Test Section -->
-                <div class="bg-white rounded-xl sm:rounded-2xl shadow-sm p-4 sm:p-6 lg:p-8 border border-secondary">
+                <div
+                    class="bg-white rounded-xl sm:rounded-2xl shadow-sm p-4 sm:p-6 lg:p-8 border border-secondary flex-1 flex flex-col justify-center">
+                    <!-- Mode Selection Tabs -->
+                    <div class="mb-6">
+                        <div class="flex justify-center">
+                            <div class="inline-flex bg-gray-100 rounded-xl p-1" role="tablist">
+                                <!-- Real-Time AI Tab -->
+                                <button id="realtimeTab" role="tab" aria-selected="true"
+                                    class="mode-tab flex items-center gap-2 px-4 py-2.5 sm:px-6 sm:py-3 rounded-lg font-medium text-sm sm:text-base transition-all duration-200 bg-white text-primary shadow-sm"
+                                    data-mode="realtime">
+                                    <i class="fas fa-bolt text-accent"></i>
+                                    <span>Real-Time AI</span>
+                                </button>
+                                <!-- Click-Based Tab -->
+                                <button id="clickBasedTab" role="tab" aria-selected="false"
+                                    class="mode-tab flex items-center gap-2 px-4 py-2.5 sm:px-6 sm:py-3 rounded-lg font-medium text-sm sm:text-base transition-all duration-200 text-muted hover:text-primary"
+                                    data-mode="clickbased">
+                                    <i class="fas fa-mouse-pointer"></i>
+                                    <span>Click-Based</span>
+                                </button>
+                            </div>
+                        </div>
+                        <!-- Mode Description -->
+                        <div class="text-center mt-3">
+                            <p id="modeDescription" class="text-xs sm:text-sm text-muted">
+                                <i class="fas fa-info-circle mr-1"></i>
+                                <span id="modeDescText">Continuous AI conversation with instant responses</span>
+                            </p>
+                        </div>
+                    </div>
+
                     <div class="text-center mb-6 sm:mb-8">
                         <h3 class="text-xl sm:text-2xl font-semibold text-primary mb-2">IELTS Mockup Test</h3>
                         <p class="text-sm sm:text-base text-muted mb-4">Start your mockup test and learn based on your
@@ -31,7 +61,7 @@
                         <!-- Recording Button -->
                         <button id="recordButton"
                             class="group relative bg-accent hover:bg-accent/90 text-white font-semibold py-3 px-6 sm:py-4 sm:px-8 rounded-full transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-accent/30 shadow-lg text-sm sm:text-base my-2">
-                            <span id="buttonText">Start Recording</span>
+                            <span id="buttonText"><i class="fas fa-microphone mr-2"></i>Start Speaking Test</span>
                         </button>
 
                         <!-- Recording Indicator (hidden by default) -->
@@ -59,22 +89,21 @@
 
                 <!-- Audio Response Section -->
                 <load src="/partials/audio-response.html" />
-
-                <!-- Recent Tests -->
-                <load src="/partials/recent-tests.html" />
             </div>
             <!-- Sidebar -->
-            <div class="space-y-4 sm:space-y-6">
-                <!-- Quick Actions -->
-                <load src="/partials/quick-actions.html" />
-                <!-- Progress Chart -->
-                <load src="/partials/progress.html" />
-                <!-- Tips -->
-                <load src="/partials/daily-tip.html" />
+            <div class="flex flex-col space-y-4 sm:space-y-6 lg:h-full">
+                <!-- Recent Test History -->
+                <load src="/partials/recent-tests.html" />
+                <!-- Tips (stretch to fill remaining space) -->
+                <div class="lg:mt-auto">
+                    <load src="/partials/daily-tip.html" />
+                </div>
             </div>
         </div>
     </div>
 
+    <!-- Footer -->
+    <load src="/partials/footer.html" />
     <!-- Credit Check Modal -->
     <div id="creditModal"
         class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 opacity-0 pointer-events-none transition-opacity duration-200"

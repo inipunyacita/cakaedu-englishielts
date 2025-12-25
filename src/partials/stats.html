@@ -4,60 +4,176 @@
     <p class="text-sm sm:text-base text-muted mt-1">Continue your IELTS journey and track your progress</p>
 </div>
 
-<!-- Stats Cards -->
+<!-- Test Mode Comparison -->
+<div
+    class="bg-gradient-to-r from-blue-50 to-purple-50 rounded-xl sm:rounded-2xl p-4 sm:p-6 mb-6 sm:mb-8 border border-blue-100">
+    <div class="flex items-center gap-2 mb-4">
+        <i class="fas fa-info-circle text-blue-600"></i>
+        <h3 class="text-base sm:text-lg font-semibold text-primary">Choose Your Test Mode</h3>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Real-Time AI Mode -->
+        <div class="bg-white rounded-lg p-4 border-2 border-accent shadow-sm">
+            <div class="flex items-center gap-2 mb-3">
+                <div class="w-8 h-8 bg-accent/10 rounded-full flex items-center justify-center">
+                    <i class="fas fa-bolt text-accent"></i>
+                </div>
+                <h4 class="font-semibold text-primary">Real-Time AI</h4>
+                <span class="ml-auto px-2 py-0.5 bg-accent text-white text-xs rounded-full">Recommended</span>
+            </div>
+            <ul class="space-y-2 text-sm">
+                <li class="flex items-start gap-2">
+                    <i class="fas fa-check-circle text-green-500 mt-0.5 flex-shrink-0"></i>
+                    <span><strong>How it works:</strong> Live conversation with AI examiner</span>
+                </li>
+                <li class="flex items-start gap-2">
+                    <i class="fas fa-check-circle text-green-500 mt-0.5 flex-shrink-0"></i>
+                    <span><strong>Response time:</strong> Instant (~500ms)</span>
+                </li>
+                <li class="flex items-start gap-2">
+                    <i class="fas fa-check-circle text-green-500 mt-0.5 flex-shrink-0"></i>
+                    <span><strong>Flow:</strong> Speak naturally, AI responds immediately</span>
+                </li>
+                <li class="flex items-start gap-2">
+                    <i class="fas fa-coins text-yellow-500 mt-0.5 flex-shrink-0"></i>
+                    <span><strong>Cost:</strong> 5 credits / full session</span>
+                </li>
+                <li class="flex items-start gap-2">
+                    <i class="fas fa-user-check text-blue-500 mt-0.5 flex-shrink-0"></i>
+                    <span><strong>Suitable for:</strong> Ready for full mock speaking test experience</span>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Click-Based Mode -->
+        <div class="bg-white rounded-lg p-4 border border-gray-200">
+            <div class="flex items-center gap-2 mb-3">
+                <div class="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center">
+                    <i class="fas fa-mouse-pointer text-gray-600"></i>
+                </div>
+                <h4 class="font-semibold text-primary">Click-Based</h4>
+                <span class="ml-auto px-2 py-0.5 bg-green-100 text-green-700 text-xs rounded-full">Budget
+                    Friendly</span>
+            </div>
+            <ul class="space-y-2 text-sm">
+                <li class="flex items-start gap-2">
+                    <i class="fas fa-check-circle text-green-500 mt-0.5 flex-shrink-0"></i>
+                    <span><strong>How it works:</strong> Record → Submit → Get feedback</span>
+                </li>
+                <li class="flex items-start gap-2">
+                    <i class="fas fa-check-circle text-green-500 mt-0.5 flex-shrink-0"></i>
+                    <span><strong>Response time:</strong> 3-8 seconds</span>
+                </li>
+                <li class="flex items-start gap-2">
+                    <i class="fas fa-check-circle text-green-500 mt-0.5 flex-shrink-0"></i>
+                    <span><strong>Flow:</strong> Step-by-step with manual control</span>
+                </li>
+                <li class="flex items-start gap-2">
+                    <i class="fas fa-coins text-yellow-500 mt-0.5 flex-shrink-0"></i>
+                    <span><strong>Cost:</strong> 1.5 credits / question</span>
+                </li>
+                <li class="flex items-start gap-2">
+                    <i class="fas fa-user-check text-blue-500 mt-0.5 flex-shrink-0"></i>
+                    <span><strong>Suitable for:</strong> Practice & warming up before mock test</span>
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- Evaluation Breakdown Header -->
+<div class="mb-3 sm:mb-4">
+    <h3 class="text-lg sm:text-xl font-semibold text-primary">Evaluation Breakdown</h3>
+    <p class="text-xs sm:text-sm text-muted">Your latest speaking test performance</p>
+</div>
+
+<!-- Evaluation Breakdown Cards -->
 <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 mb-6 sm:mb-8">
-    <div class="bg-white rounded-lg sm:rounded-xl shadow-sm p-3 sm:p-6 border border-secondary">
+    <!-- Fluency & Coherence -->
+    <div
+        class="bg-white rounded-lg sm:rounded-xl shadow-sm p-3 sm:p-6 border border-secondary hover:shadow-md transition-shadow">
         <div class="flex items-center">
             <div class="flex-shrink-0">
-                <div class="w-6 h-6 sm:w-8 sm:h-8 bg-secondary rounded-lg flex items-center justify-center">
-                    <i class="fas fa-microphone text-accent text-sm sm:text-base"></i>
+                <div class="w-6 h-6 sm:w-8 sm:h-8 bg-blue-100 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-comments text-blue-600 text-sm sm:text-base"></i>
                 </div>
             </div>
             <div class="ml-2 sm:ml-4">
-                <p class="text-xs sm:text-sm font-medium text-muted">Speaking Tests</p>
-                <p class="text-lg sm:text-2xl font-semibold text-primary">12</p>
+                <p class="text-xs sm:text-sm font-medium text-muted">Fluency & Coherence</p>
+                <p class="text-lg sm:text-2xl font-semibold text-primary" id="fluencyScore">-</p>
+            </div>
+        </div>
+        <div class="mt-2 sm:mt-3">
+            <div class="w-full bg-gray-200 rounded-full h-1.5 sm:h-2">
+                <div class="bg-blue-600 h-1.5 sm:h-2 rounded-full transition-all" id="fluencyBar" style="width: 0%">
+                </div>
             </div>
         </div>
     </div>
 
-    <div class="bg-white rounded-lg sm:rounded-xl shadow-sm p-3 sm:p-6 border border-secondary">
+    <!-- Lexical Resource -->
+    <div
+        class="bg-white rounded-lg sm:rounded-xl shadow-sm p-3 sm:p-6 border border-secondary hover:shadow-md transition-shadow">
         <div class="flex items-center">
             <div class="flex-shrink-0">
-                <div class="w-6 h-6 sm:w-8 sm:h-8 bg-secondary rounded-lg flex items-center justify-center">
-                    <i class="fas fa-chart-line text-accent text-sm sm:text-base"></i>
+                <div class="w-6 h-6 sm:w-8 sm:h-8 bg-green-100 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-book text-green-600 text-sm sm:text-base"></i>
                 </div>
             </div>
             <div class="ml-2 sm:ml-4">
-                <p class="text-xs sm:text-sm font-medium text-muted">Current Band</p>
-                <p class="text-lg sm:text-2xl font-semibold text-primary">6.5</p>
+                <p class="text-xs sm:text-sm font-medium text-muted">Lexical Resource</p>
+                <p class="text-lg sm:text-2xl font-semibold text-primary" id="lexicalScore">-</p>
+            </div>
+        </div>
+        <div class="mt-2 sm:mt-3">
+            <div class="w-full bg-gray-200 rounded-full h-1.5 sm:h-2">
+                <div class="bg-green-600 h-1.5 sm:h-2 rounded-full transition-all" id="lexicalBar" style="width: 0%">
+                </div>
             </div>
         </div>
     </div>
 
-    <div class="bg-white rounded-lg sm:rounded-xl shadow-sm p-3 sm:p-6 border border-secondary">
+    <!-- Grammar & Accuracy -->
+    <div
+        class="bg-white rounded-lg sm:rounded-xl shadow-sm p-3 sm:p-6 border border-secondary hover:shadow-md transition-shadow">
         <div class="flex items-center">
             <div class="flex-shrink-0">
-                <div class="w-6 h-6 sm:w-8 sm:h-8 bg-secondary rounded-lg flex items-center justify-center">
-                    <i class="fas fa-clock text-accent text-sm sm:text-base"></i>
+                <div class="w-6 h-6 sm:w-8 sm:h-8 bg-purple-100 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-spell-check text-purple-600 text-sm sm:text-base"></i>
                 </div>
             </div>
             <div class="ml-2 sm:ml-4">
-                <p class="text-xs sm:text-sm font-medium text-muted">Study Time</p>
-                <p class="text-lg sm:text-2xl font-semibold text-primary">24h</p>
+                <p class="text-xs sm:text-sm font-medium text-muted">Grammar & Accuracy</p>
+                <p class="text-lg sm:text-2xl font-semibold text-primary" id="grammarScore">-</p>
+            </div>
+        </div>
+        <div class="mt-2 sm:mt-3">
+            <div class="w-full bg-gray-200 rounded-full h-1.5 sm:h-2">
+                <div class="bg-purple-600 h-1.5 sm:h-2 rounded-full transition-all" id="grammarBar" style="width: 0%">
+                </div>
             </div>
         </div>
     </div>
 
-    <div class="bg-white rounded-lg sm:rounded-xl shadow-sm p-3 sm:p-6 border border-secondary">
+    <!-- Pronunciation -->
+    <div
+        class="bg-white rounded-lg sm:rounded-xl shadow-sm p-3 sm:p-6 border border-secondary hover:shadow-md transition-shadow">
         <div class="flex items-center">
             <div class="flex-shrink-0">
-                <div class="w-6 h-6 sm:w-8 sm:h-8 bg-secondary rounded-lg flex items-center justify-center">
-                    <i class="fas fa-trophy text-accent text-sm sm:text-base"></i>
+                <div class="w-6 h-6 sm:w-8 sm:h-8 bg-orange-100 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-volume-up text-orange-600 text-sm sm:text-base"></i>
                 </div>
             </div>
             <div class="ml-2 sm:ml-4">
-                <p class="text-xs sm:text-sm font-medium text-muted">Achievements</p>
-                <p class="text-lg sm:text-2xl font-semibold text-primary">8</p>
+                <p class="text-xs sm:text-sm font-medium text-muted">Pronunciation</p>
+                <p class="text-lg sm:text-2xl font-semibold text-primary" id="pronunciationScore">-</p>
+            </div>
+        </div>
+        <div class="mt-2 sm:mt-3">
+            <div class="w-full bg-gray-200 rounded-full h-1.5 sm:h-2">
+                <div class="bg-orange-600 h-1.5 sm:h-2 rounded-full transition-all" id="pronunciationBar"
+                    style="width: 0%"></div>
             </div>
         </div>
     </div>

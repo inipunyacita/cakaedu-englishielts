@@ -38,7 +38,7 @@ class CreditsService {
      * Validate credits before starting a test
      * Returns an object with success status and appropriate message
      */
-    async validateForTest(testType = 'speaking') {
+    async validateForTest(testType = 'speaking', requiredCredits = null) {
         console.log('[Credits] validateForTest called');
         const user = authService.getUser();
         console.log('[Credits] user:', user ? 'logged in' : 'null');
@@ -56,13 +56,16 @@ class CreditsService {
         const balance = await this.getBalance();
         console.log('[Credits] Balance:', balance);
 
-        if (balance < this.CREDITS_PER_TEST) {
+        // Use provided amount or default
+        const required = requiredCredits !== null ? requiredCredits : this.CREDITS_PER_TEST;
+
+        if (balance < required) {
             return {
                 success: false,
-                error: `Insufficient credits. You have ${balance.toFixed(1)} credits but need ${this.CREDITS_PER_TEST}.`,
+                error: `Insufficient credits. You have ${balance.toFixed(1)} credits but need ${required}.`,
                 code: 'INSUFFICIENT_CREDITS',
                 currentBalance: balance,
-                required: this.CREDITS_PER_TEST,
+                required: required,
                 redirectTo: '/pricing/pricing.html'
             };
         }
