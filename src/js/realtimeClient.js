@@ -22,6 +22,9 @@ class RealtimeClient {
         this.isSystemPromptResponse = false; // Flag to skip timer after system messages
         this.skipCount = 0; // Track consecutive skips - end session after 2
 
+        // Transcript tracking for evaluation
+        this.conversationHistory = [];
+
         // Event callbacks
         this.onConnectedCallback = null;
         this.onDisconnectedCallback = null;
@@ -42,6 +45,9 @@ class RealtimeClient {
     async connect() {
         try {
             console.log('[Realtime] Starting connection...');
+
+            // Reset conversation history for new session
+            this.conversationHistory = [];
 
             // 1. Get ephemeral token from backend
             const ephemeralKey = await this.getEphemeralToken();
@@ -156,6 +162,14 @@ class RealtimeClient {
             console.error('[Realtime] Error getting auth token:', error);
             return null;
         }
+    }
+
+    /**
+     * Get the conversation transcript history
+     * @returns {Array} Array of transcript entries {role, content, timestamp}
+     */
+    getTranscript() {
+        return this.conversationHistory;
     }
 
     /**
@@ -405,6 +419,14 @@ class RealtimeClient {
                 // User's speech transcription
                 const userTranscript = event.transcript;
                 console.log('[Realtime] User said:', userTranscript);
+                // Add to conversation history for evaluation
+                if (userTranscript) {
+                    this.conversationHistory.push({
+                        role: 'user',
+                        content: userTranscript,
+                        timestamp: new Date().toISOString()
+                    });
+                }
                 if (this.onTranscriptCallback) {
                     this.onTranscriptCallback('user', userTranscript);
                 }
@@ -418,6 +440,14 @@ class RealtimeClient {
                 // AI's complete response transcript
                 const aiTranscript = event.transcript;
                 console.log('[Realtime] AI said:', aiTranscript);
+                // Add to conversation history for evaluation
+                if (aiTranscript) {
+                    this.conversationHistory.push({
+                        role: 'assistant',
+                        content: aiTranscript,
+                        timestamp: new Date().toISOString()
+                    });
+                }
                 if (this.onTranscriptCallback) {
                     this.onTranscriptCallback('assistant', aiTranscript);
                 }
@@ -576,7 +606,9 @@ class RealtimeClient {
                 turn_count: turnCount,
                 current_part: currentPart,
                 status: status,
-                timestamp: new Date().toISOString()
+                timestamp: new Date().toISOString(),
+                // Include conversation transcript for evaluation
+                transcript: this.conversationHistory.length > 0 ? this.conversationHistory : null
             };
 
             console.log('[Realtime] Auto-updating database:', requestBody);
