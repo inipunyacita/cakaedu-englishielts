@@ -581,7 +581,14 @@ document.addEventListener('DOMContentLoaded', () => {
                             turn_count: cachedTurnCount,
                             current_part: 'FINISHED',
                             status: 'completed',
-                            timestamp: new Date().toISOString()
+                            timestamp: new Date().toISOString(),
+                            // Include transcript from conversation history (user messages only, Turn X: format)
+                            transcript: realtimeClient?.conversationHistory?.length > 0
+                                ? realtimeClient.conversationHistory
+                                    .filter(t => t.role === 'user')
+                                    .map((t, i) => `Turn ${i}: ${t.content}`)
+                                    .join('\n\n')
+                                : null
                         })
                     });
 
@@ -797,7 +804,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // ==========================================
     // INITIAL STATUS
     // ==========================================
-    if (isRealtimeMode) {
+    if (currentMode === 'realtime') {
         updateStatus('Click the button to start your real-time IELTS speaking test');
         buttonText.innerHTML = '<i class="fas fa-microphone mr-2"></i>Start Speaking Test';
     } else {

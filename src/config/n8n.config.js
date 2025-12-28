@@ -14,7 +14,7 @@ const N8N_CONFIG = {
         MOCK_MODE: false,
 
         // Endpoint to fetch ephemeral token (your n8n webhook or custom endpoint)
-        TOKEN_ENDPOINT: 'https://n8n.cakatech.cloud/webhook/realtime-token',
+        TOKEN_ENDPOINT: 'https://n8n.cakatech.cloud/webhook/realtime-token-v2',
         // Endpoint to update exam state in database (called when AI triggers function)
         UPDATE_EXAM_STATE_ENDPOINT: 'https://n8n.cakatech.cloud/webhook/update-exam-state',
         // OpenAI Realtime model to use

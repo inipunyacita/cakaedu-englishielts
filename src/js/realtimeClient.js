@@ -9,7 +9,8 @@ class RealtimeClient {
         this.audioElement = null;
         this.localStream = null;
         this.isConnected = false;
-        this.sessionId = null;
+        // Generate session ID immediately so it's available for token request
+        this.sessionId = 'session_' + Math.random().toString(36).substr(2, 9);
 
         // Timer state for timeout handling
         this.promptTimer = null;    // 30s timer to prompt user
@@ -180,12 +181,26 @@ class RealtimeClient {
         try {
             console.log('[Realtime] Fetching ephemeral token from:', this.config.TOKEN_ENDPOINT);
 
-            const response = await fetch(this.config.TOKEN_ENDPOINT, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${await this.getAuthToken()}`
-                }
+            // Prepare query parameters (using GET to avoid CORS preflight)
+            const params = new URLSearchParams({
+                session_id: this.sessionId,
+                user_id: window.authService?.getUser()?.id || '',
+                turn_count: '1',
+                current_part: 'INTRO',
+                status: 'ACTIVE',
+                timestamp: new Date().toISOString()
+            });
+
+            const url = `${this.config.TOKEN_ENDPOINT}?${params.toString()}`;
+            console.log('[Realtime] Token request URL:', url);
+
+            // Get auth token to pass as query param (avoids CORS preflight from Authorization header)
+            const authToken = await this.getAuthToken();
+            const urlWithAuth = authToken ? `${url}&auth_token=${encodeURIComponent(authToken)}` : url;
+
+            const response = await fetch(urlWithAuth, {
+                method: 'GET'
+                // No custom headers to avoid CORS preflight
             });
 
             console.log('[Realtime] Token response status:', response.status);
@@ -426,6 +441,19 @@ class RealtimeClient {
                         content: userTranscript,
                         timestamp: new Date().toISOString()
                     });
+
+                    // Update database after each user turn
+                    // Increment user turn counter
+                    if (this.userTurnCounter === undefined) {
+                        this.userTurnCounter = 0;
+                    }
+                    this.userTurnCounter++;
+
+                    // Determine current part based on detection or default
+                    const currentPart = this.lastDetectedPart || 'PART_1';
+
+                    console.log('[Realtime] User turn completed, updating database. Turn:', this.userTurnCounter);
+                    this.autoUpdateDatabase(this.userTurnCounter, currentPart, 'in_progress');
                 }
                 if (this.onTranscriptCallback) {
                     this.onTranscriptCallback('user', userTranscript);
@@ -553,7 +581,7 @@ class RealtimeClient {
             this.autoUpdateDatabase(this.turnCounter, 'PART_3', 'in_progress');
         }
 
-        // Completion detection
+        // Completion detection - include phrases for both normal completion and inactive user
         const completionPhrases = [
             'concludes the speaking test',
             'end of the speaking test',
@@ -561,7 +589,23 @@ class RealtimeClient {
             'that concludes our test',
             'speaking test is now complete',
             'that\'s all for the speaking test',
-            'finished the speaking test'
+            'finished the speaking test',
+            // Inactive user / disconnection phrases
+            'goodbye',
+            'ending the test',
+            'have to end',
+            'end the session',
+            'ending our session',
+            'unfortunately',
+            'unable to continue',
+            'no response',
+            'not responding',
+            'end this test',
+            'stop the test',
+            'terminate',
+            'test is over',
+            'we\'ll have to stop',
+            'cannot continue'
         ];
 
         if (completionPhrases.some(phrase => lowerTranscript.includes(phrase))) {
@@ -600,15 +644,33 @@ class RealtimeClient {
             }
 
             const authToken = await this.getAuthToken();
+
+            // Format current_part to match click-based format (PART_1_INTRO, etc.)
+            let formattedPart = currentPart;
+            if (currentPart === 'PART_1' && turnCount <= 1) {
+                formattedPart = 'PART_1_INTRO';
+            }
+
+            // Format transcript to match click-based format:
+            // Only include USER messages with "Turn X:" format
+            let formattedTranscript = null;
+            if (this.conversationHistory.length > 0) {
+                const userMessages = this.conversationHistory
+                    .filter(item => item.role === 'user')
+                    .map((item, index) => `Turn ${index}: ${item.content}`)
+                    .join('\n\n');
+                formattedTranscript = userMessages || null;
+            }
+
             const requestBody = {
                 session_id: this.sessionId,
                 user_id: window.authService?.getUser()?.id || null,
                 turn_count: turnCount,
-                current_part: currentPart,
+                current_part: formattedPart,
                 status: status,
                 timestamp: new Date().toISOString(),
-                // Include conversation transcript for evaluation
-                transcript: this.conversationHistory.length > 0 ? this.conversationHistory : null
+                // Include formatted transcript (user messages only, Turn X: format)
+                transcript: formattedTranscript
             };
 
             console.log('[Realtime] Auto-updating database:', requestBody);
