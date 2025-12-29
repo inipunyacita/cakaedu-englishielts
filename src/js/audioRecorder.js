@@ -1,10 +1,15 @@
 // Audio Recorder for IELTS Speaking Test
 class AudioRecorder {
+    // Maximum recording duration in milliseconds (3 minutes = 180,000ms)
+    static MAX_RECORDING_DURATION_MS = 10000; // 3 minutes max per recording
+
     constructor() {
         this.mediaRecorder = null;
         this.audioChunks = [];
         this.stream = null;
         this.isRecording = false;
+        this.maxDurationTimeout = null;
+        this.onMaxDurationReached = null; // Callback when max duration is reached
     }
 
     /**
@@ -77,9 +82,10 @@ class AudioRecorder {
 
     /**
      * Start recording audio
+     * @param {Function} onMaxDuration - Optional callback when max duration is reached
      * @returns {Promise<void>}
      */
-    async start() {
+    async start(onMaxDuration = null) {
         if (!this.mediaRecorder) {
             const initialized = await this.initialize();
             if (!initialized) {
@@ -87,13 +93,30 @@ class AudioRecorder {
             }
         }
 
-        // Clear previous chunks
+        // Store callback for max duration
+        this.onMaxDurationReached = onMaxDuration;
+
+        // Clear previous chunks and timeout
         this.audioChunks = [];
+        if (this.maxDurationTimeout) {
+            clearTimeout(this.maxDurationTimeout);
+        }
 
         // Start recording
         this.mediaRecorder.start();
         this.isRecording = true;
-        console.log('Recording started...');
+        console.log('Recording started... (max duration: 3 minutes)');
+
+        // Set auto-stop timer for max duration
+        this.maxDurationTimeout = setTimeout(() => {
+            if (this.isRecording) {
+                console.log('[AudioRecorder] Max recording duration reached (3 minutes). Auto-stopping...');
+                // Notify via callback if provided
+                if (this.onMaxDurationReached) {
+                    this.onMaxDurationReached();
+                }
+            }
+        }, AudioRecorder.MAX_RECORDING_DURATION_MS);
     }
 
     /**
@@ -105,6 +128,12 @@ class AudioRecorder {
             if (!this.mediaRecorder || !this.isRecording) {
                 reject(new Error('Recorder is not recording'));
                 return;
+            }
+
+            // Clear the auto-stop timeout
+            if (this.maxDurationTimeout) {
+                clearTimeout(this.maxDurationTimeout);
+                this.maxDurationTimeout = null;
             }
 
             this.mediaRecorder.onstop = () => {

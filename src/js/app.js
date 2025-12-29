@@ -94,6 +94,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let startTime = 0;
     let creditsDeducted = false;
     let examCompleted = false;
+    let sessionActive = false; // Tracks if a test session is in progress
 
     // ==========================================
     // MODE TAB SWITCHING
@@ -137,19 +138,37 @@ document.addEventListener('DOMContentLoaded', () => {
     // Tab click handlers
     realtimeTab?.addEventListener('click', () => {
         if (currentMode !== 'realtime') {
+            // Prevent switching if a session is active
+            if (sessionActive) {
+                updateStatus('Cannot switch modes while a test is in progress. Please end the current test first.', 'error');
+                console.log('[App] Mode switch blocked - session active');
+                return;
+            }
             console.log('[App] Switching to Real-Time AI mode');
             updateTabUI('realtime');
             initializeClient('realtime');
             updateStatus('', 'info'); // Clear any previous status
+            // Reset session and credits when switching modes
+            resetSession();
+            console.log('[App] Session reset for mode switch');
         }
     });
 
     clickBasedTab?.addEventListener('click', () => {
         if (currentMode !== 'clickbased') {
+            // Prevent switching if a session is active
+            if (sessionActive) {
+                updateStatus('Cannot switch modes while a test is in progress. Please end the current test first.', 'error');
+                console.log('[App] Mode switch blocked - session active');
+                return;
+            }
             console.log('[App] Switching to Click-Based mode');
             updateTabUI('clickbased');
             initializeClient('clickbased');
             updateStatus('', 'info'); // Clear any previous status
+            // Reset session and credits when switching modes
+            resetSession();
+            console.log('[App] Session reset for mode switch');
         }
     });
 
@@ -327,6 +346,10 @@ document.addEventListener('DOMContentLoaded', () => {
         buttonText.innerHTML = '<i class="fas fa-check-circle mr-2"></i>Test Completed';
         updateStatus('🎉 Test completed! The page will refresh shortly.', 'success');
 
+        // Mark session as no longer active
+        sessionActive = false;
+        console.log('[App] Session no longer active (exam complete)');
+
         // Disconnect realtime session
         if (realtimeClient && realtimeClient.getIsConnected()) {
             await realtimeClient.disconnect();
@@ -483,6 +506,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 // Send the IELTS examiner prompt
                 realtimeClient.sendSystemPrompt(IELTS_EXAMINER_PROMPT);
 
+                // Mark session as active to prevent mode switching
+                sessionActive = true;
+                console.log('[App] Session now active');
+
                 recordButton.disabled = false;
 
             } catch (error) {
@@ -583,11 +610,12 @@ document.addEventListener('DOMContentLoaded', () => {
                             status: 'completed',
                             timestamp: new Date().toISOString(),
                             // Include transcript from conversation history (user messages only, Turn X: format)
+                            // Use ||| separator instead of newlines to avoid n8n/PostgreSQL issues
                             transcript: realtimeClient?.conversationHistory?.length > 0
                                 ? realtimeClient.conversationHistory
                                     .filter(t => t.role === 'user')
                                     .map((t, i) => `Turn ${i}: ${t.content}`)
-                                    .join('\n\n')
+                                    .join(' ||| ')
                                 : null
                         })
                     });
@@ -603,6 +631,10 @@ document.addEventListener('DOMContentLoaded', () => {
             // Wait a moment for database write to complete
             console.log('[App] Waiting for database write to commit...');
             await new Promise(r => setTimeout(r, 1000));
+
+            // Mark session as no longer active
+            sessionActive = false;
+            console.log('[App] Session no longer active (manual end)');
 
             updateStatus('Session ended. Reloading page...', 'info');
 
@@ -631,17 +663,29 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 await validateAndDeductCredits();
 
+                // Define auto-stop callback for max duration
+                const autoStopRecording = async () => {
+                    console.log('[App] Auto-stopping recording due to max duration...');
+                    updateStatus('Maximum recording time (3 min) reached. Processing...', 'processing');
+                    // Trigger the stop recording flow by simulating button click
+                    recordButton.click();
+                };
+
                 console.log('Starting audio recorder...');
-                await audioRecorder.start();
+                await audioRecorder.start(autoStopRecording);
                 console.log('Audio recorder started successfully');
 
                 // Update UI
                 recordButton.classList.remove('bg-accent', 'hover:bg-accent/90');
                 recordButton.classList.add('bg-primary', 'hover:bg-primary/90');
-                buttonText.innerHTML = '<i class="fas fa-stop mr-2"></i>Stop Recording';
+                buttonText.innerHTML = '<i class="fas fa-stop mr-2"></i>Stop Recording (max 3 min)';
                 recordingIndicator.classList.remove('hidden');
                 audioResponseSection.classList.add('hidden');
-                updateStatus('Recording your response...', 'info');
+                updateStatus('Recording your response... (max 3 minutes)', 'info');
+
+                // Mark session as active to prevent mode switching
+                sessionActive = true;
+                console.log('[App] Session now active (click-based)');
 
                 startTimer();
 
@@ -709,6 +753,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     if (nextPart === 'FINISHED' || status === 'COMPLETED' || status === 'completed') {
                         examCompleted = true;
+                        sessionActive = false; // Mark session as no longer active
+                        console.log('[App] Session no longer active (click-based complete)');
                         recordButton.disabled = true;
                         buttonText.innerHTML = '<i class="fas fa-check-circle mr-2"></i>Test Completed';
                         updateStatus('🎉 Test completed! Listen to the feedback, then page will refresh.', 'success');

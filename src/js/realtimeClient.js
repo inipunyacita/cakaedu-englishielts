@@ -441,19 +441,6 @@ class RealtimeClient {
                         content: userTranscript,
                         timestamp: new Date().toISOString()
                     });
-
-                    // Update database after each user turn
-                    // Increment user turn counter
-                    if (this.userTurnCounter === undefined) {
-                        this.userTurnCounter = 0;
-                    }
-                    this.userTurnCounter++;
-
-                    // Determine current part based on detection or default
-                    const currentPart = this.lastDetectedPart || 'PART_1';
-
-                    console.log('[Realtime] User turn completed, updating database. Turn:', this.userTurnCounter);
-                    this.autoUpdateDatabase(this.userTurnCounter, currentPart, 'in_progress');
                 }
                 if (this.onTranscriptCallback) {
                     this.onTranscriptCallback('user', userTranscript);
@@ -643,6 +630,13 @@ class RealtimeClient {
                 return;
             }
 
+            // Check if there are any user messages yet
+            const userMessages = this.conversationHistory.filter(item => item.role === 'user');
+            if (userMessages.length === 0 && status !== 'completed') {
+                console.log('[Realtime] No user messages yet, skipping database update');
+                return;
+            }
+
             const authToken = await this.getAuthToken();
 
             // Format current_part to match click-based format (PART_1_INTRO, etc.)
@@ -653,14 +647,10 @@ class RealtimeClient {
 
             // Format transcript to match click-based format:
             // Only include USER messages with "Turn X:" format
-            let formattedTranscript = null;
-            if (this.conversationHistory.length > 0) {
-                const userMessages = this.conversationHistory
-                    .filter(item => item.role === 'user')
-                    .map((item, index) => `Turn ${index}: ${item.content}`)
-                    .join('\n\n');
-                formattedTranscript = userMessages || null;
-            }
+            // Use ||| separator instead of newlines to avoid n8n/PostgreSQL issues
+            const formattedTranscript = userMessages
+                .map((item, index) => `Turn ${index}: ${item.content}`)
+                .join(' ||| ');
 
             const requestBody = {
                 session_id: this.sessionId,
@@ -670,6 +660,7 @@ class RealtimeClient {
                 status: status,
                 timestamp: new Date().toISOString(),
                 // Include formatted transcript (user messages only, Turn X: format)
+                // Send empty string instead of null to prevent SQL parameter error
                 transcript: formattedTranscript
             };
 
