@@ -23,10 +23,8 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
         headers: {
             'apikey': supabaseAnonKey
         }
-    }   
+    }
 });
 
 // Also expose globally for non-module scripts
 window.supabase = supabase;
-
-console.log('Supabase client created (session-based auth):', !!supabase);

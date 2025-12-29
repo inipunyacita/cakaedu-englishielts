@@ -11,18 +11,15 @@ class CreditsService {
      * Get user's current credit balance
      */
     async getBalance() {
-        console.log('[Credits] getBalance called');
         // Use cached profile first to avoid stale connection issues
         // The actual credit check happens in the RPC function when deducting
         let profile = authService.getProfile();
 
         // Only refresh if no cached profile (first load)
         if (!profile) {
-            console.log('[Credits] No cached profile, refreshing...');
             profile = await authService.refreshProfile();
         }
 
-        console.log('[Credits] Using profile credits:', profile?.credits);
         return profile?.credits || 0;
     }
 
@@ -39,9 +36,7 @@ class CreditsService {
      * Returns an object with success status and appropriate message
      */
     async validateForTest(testType = 'speaking', requiredCredits = null) {
-        console.log('[Credits] validateForTest called');
         const user = authService.getUser();
-        console.log('[Credits] user:', user ? 'logged in' : 'null');
 
         if (!user) {
             return {
@@ -52,9 +47,7 @@ class CreditsService {
             };
         }
 
-        console.log('[Credits] Getting balance...');
         const balance = await this.getBalance();
-        console.log('[Credits] Balance:', balance);
 
         // Use provided amount or default
         const required = requiredCredits !== null ? requiredCredits : this.CREDITS_PER_TEST;
@@ -86,8 +79,6 @@ class CreditsService {
         }
 
         try {
-            console.log('[Credits] Calling deduct_credits RPC...');
-
             // Add timeout to prevent hanging on stale connections
             const timeoutMs = 10000; // 10 seconds
             const rpcPromise = supabase.rpc('deduct_credits', {
@@ -102,14 +93,10 @@ class CreditsService {
             );
 
             const { data, error } = await Promise.race([rpcPromise, timeoutPromise]);
-            console.log('[Credits] RPC completed');
 
             if (error) {
-                console.error('RPC error:', error);
                 throw error;
             }
-
-            console.log('RPC result:', data);
 
             // Check if the function returned success
             if (!data.success) {
@@ -136,7 +123,6 @@ class CreditsService {
                 deducted: amount
             };
         } catch (error) {
-            console.error('Credit deduction error:', error);
             return { success: false, error: error.message };
         }
     }
@@ -186,7 +172,6 @@ class CreditsService {
                 added: amount
             };
         } catch (error) {
-            console.error('Credit addition error:', error);
             return { success: false, error: error.message };
         }
     }
@@ -206,7 +191,6 @@ class CreditsService {
             .limit(limit);
 
         if (error) {
-            console.error('Error fetching transactions:', error);
             return [];
         }
 
@@ -230,7 +214,6 @@ class CreditsService {
 
             return { success: true };
         } catch (error) {
-            console.error('Error completing session:', error);
             return { success: false, error: error.message };
         }
     }

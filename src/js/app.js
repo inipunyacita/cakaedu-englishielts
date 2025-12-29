@@ -6,22 +6,22 @@ document.addEventListener('DOMContentLoaded', () => {
     // SESSION MANAGEMENT
     // ==========================================
     let sessionId = 'session_' + Math.random().toString(36).substr(2, 9);
-    console.log("Current Exam Session ID:", sessionId);
+
 
     // Function to reset the session for a new test
     async function resetSession() {
         sessionId = 'session_' + Math.random().toString(36).substr(2, 9);
         creditsDeducted = false;
-        console.log("New Exam Session ID generated:", sessionId);
+
 
         // Re-initialize auth to refresh the Supabase connection
         if (window.authService) {
             try {
                 window.authService.initialized = false;
                 await window.authService.initialize();
-                console.log("Auth service re-initialized for new session");
+
             } catch (e) {
-                console.warn("Failed to re-initialize auth:", e);
+
             }
         }
     }
@@ -46,15 +46,15 @@ document.addEventListener('DOMContentLoaded', () => {
         if (mode === 'realtime') {
             const isMockMode = N8N_CONFIG.REALTIME.MOCK_MODE === true;
             if (isMockMode) {
-                console.log('[App] Initializing in MOCK MODE (free testing, no API calls)');
+
                 realtimeClient = new MockRealtimeClient(N8N_CONFIG.REALTIME);
             } else {
-                console.log('[App] Initializing in REALTIME MODE (OpenAI API)');
+
                 realtimeClient = new RealtimeClient(N8N_CONFIG.REALTIME);
             }
             setupRealtimeEventHandlers();
         } else {
-            console.log('[App] Initializing in CLICK-BASED MODE');
+
             if (!audioRecorder) {
                 audioRecorder = new AudioRecorder();
             }
@@ -141,16 +141,16 @@ document.addEventListener('DOMContentLoaded', () => {
             // Prevent switching if a session is active
             if (sessionActive) {
                 updateStatus('Cannot switch modes while a test is in progress. Please end the current test first.', 'error');
-                console.log('[App] Mode switch blocked - session active');
+
                 return;
             }
-            console.log('[App] Switching to Real-Time AI mode');
+
             updateTabUI('realtime');
             initializeClient('realtime');
             updateStatus('', 'info'); // Clear any previous status
             // Reset session and credits when switching modes
             resetSession();
-            console.log('[App] Session reset for mode switch');
+
         }
     });
 
@@ -159,16 +159,16 @@ document.addEventListener('DOMContentLoaded', () => {
             // Prevent switching if a session is active
             if (sessionActive) {
                 updateStatus('Cannot switch modes while a test is in progress. Please end the current test first.', 'error');
-                console.log('[App] Mode switch blocked - session active');
+
                 return;
             }
-            console.log('[App] Switching to Click-Based mode');
+
             updateTabUI('clickbased');
             initializeClient('clickbased');
             updateStatus('', 'info'); // Clear any previous status
             // Reset session and credits when switching modes
             resetSession();
-            console.log('[App] Session reset for mode switch');
+
         }
     });
 
@@ -217,13 +217,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!realtimeClient) return;
 
         realtimeClient.onConnected(() => {
-            console.log('[App] Realtime connected');
+
             updateRealtimeUI('connected');
             updateStatus('Connected! Speak naturally with the examiner.', 'success');
         });
 
         realtimeClient.onDisconnected(() => {
-            console.log('[App] Realtime disconnected');
+
             updateRealtimeUI('disconnected');
             // Only show session ended message if we're in realtime mode
             if (currentMode === 'realtime') {
@@ -244,13 +244,13 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         realtimeClient.onError((error) => {
-            console.error('[App] Realtime error:', error);
+
             updateStatus(`Error: ${error.message}`, 'error');
             updateRealtimeUI('error');
         });
 
         realtimeClient.onSessionComplete(() => {
-            console.log('[App] Exam completed!');
+
             examCompleted = true;
             handleExamComplete();
             // Auto-reload page after exam completion
@@ -348,7 +348,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Mark session as no longer active
         sessionActive = false;
-        console.log('[App] Session no longer active (exam complete)');
+
 
         // Disconnect realtime session
         if (realtimeClient && realtimeClient.getIsConnected()) {
@@ -365,11 +365,11 @@ document.addEventListener('DOMContentLoaded', () => {
     // MOCK MODE KEYBOARD SHORTCUT
     // ==========================================
     if (N8N_CONFIG.REALTIME?.MOCK_MODE === true) {
-        console.log('[App] Mock Mode: Press SPACEBAR to simulate user response');
+
         document.addEventListener('keydown', (e) => {
             if (e.code === 'Space' && realtimeClient?.isConnected && !e.target.matches('input, textarea')) {
                 e.preventDefault();
-                console.log('[MockMode] Simulating user response...');
+
                 realtimeClient.simulateUserResponse?.();
             }
         });
@@ -381,16 +381,16 @@ document.addEventListener('DOMContentLoaded', () => {
     async function validateAndDeductCredits() {
         // Skip credit validation in mock mode
         if (N8N_CONFIG.REALTIME?.MOCK_MODE === true) {
-            console.log('[MockMode] Skipping credit validation');
+
             return;
         }
 
         if (window.creditsService && !creditsDeducted) {
             // Determine credit requirement based on mode
             const creditAmount = currentMode === 'realtime' ? 5 : 1.5;
-            console.log(`[Credits] Validating ${creditAmount} credits for ${currentMode} mode`);
+
             const validation = await window.creditsService.validateForTest('speaking', creditAmount);
-            console.log('Validation result:', validation);
+
 
             if (!validation.success) {
                 if (validation.code === 'NOT_AUTHENTICATED') {
@@ -423,7 +423,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // Deduct credits - use same amount as validated above
             updateStatus('Deducting credits...', 'processing');
-            console.log(`[Credits] Deducting ${creditAmount} credits for ${currentMode} mode`);
+
             const deductResult = await window.creditsService.deductCredits(creditAmount, 'speaking', sessionId);
 
             if (!deductResult.success) {
@@ -432,7 +432,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             creditsDeducted = true;
-            console.log('Credits deducted:', deductResult);
+
         }
     }
 
@@ -440,7 +440,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // MAIN BUTTON HANDLER
     // ==========================================
     recordButton.addEventListener('click', async () => {
-        console.log('Button clicked! Mode:', currentMode);
+
 
         if (currentMode === 'realtime') {
             // Realtime mode handling
@@ -489,9 +489,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 try {
                     const session = await window.supabase?.auth?.getSession?.();
                     window.cachedAuthToken = session?.data?.session?.access_token;
-                    console.log('[App] Cached auth token at start:', !!window.cachedAuthToken);
+
                 } catch (e) {
-                    console.warn('[App] Failed to cache auth token at start:', e);
+
                 }
 
                 // Validate and deduct credits first
@@ -508,12 +508,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 // Mark session as active to prevent mode switching
                 sessionActive = true;
-                console.log('[App] Session now active');
+
 
                 recordButton.disabled = false;
 
             } catch (error) {
-                console.error('Error starting realtime session:', error);
+
                 if (!error.message.includes('authenticated') && !error.message.includes('credits')) {
                     updateStatus(`Error: ${error.message}`, 'error');
                 }
@@ -544,15 +544,15 @@ document.addEventListener('DOMContentLoaded', () => {
             // CACHE session info immediately
             const cachedSessionId = realtimeClient?.sessionId;
             const cachedTurnCount = realtimeClient?.turnCounter || 1;
-            console.log('[App] Cached session ID:', cachedSessionId);
-            console.log('[App] Cached turn count:', cachedTurnCount);
+
+
 
             // DISCONNECT IMMEDIATELY - don't wait for anything
-            realtimeClient.disconnect().catch(e => console.warn('Disconnect error:', e));
+            realtimeClient.disconnect().catch(() => { });
 
             // Get auth token - use cached token from session start (priority 1)
             let authToken = window.cachedAuthToken;
-            console.log('[App] Using cached auth token from start:', !!authToken);
+
 
             // Fallback: try getSession if no cached token
             if (!authToken) {
@@ -562,9 +562,9 @@ document.addEventListener('DOMContentLoaded', () => {
                         new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 1500))
                     ]);
                     authToken = session?.data?.session?.access_token;
-                    console.log('[App] Got auth token from getSession:', !!authToken);
+
                 } catch (e) {
-                    console.warn('[App] getSession failed:', e.message);
+
                 }
             }
 
@@ -577,24 +577,24 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (stored) {
                         const parsed = JSON.parse(stored);
                         authToken = parsed?.access_token;
-                        console.log('[App] Got auth token from localStorage:', !!authToken);
+
                     }
                 } catch (e) {
-                    console.warn('[App] localStorage fallback failed:', e);
+
                 }
             }
 
             updateRealtimeUI('disconnected');
             updateStatus('Saving progress...', 'processing');
 
-            console.log('[App] Auth check - token:', !!authToken, 'sessionId:', !!cachedSessionId);
+
 
             // Update database - ALWAYS try if we have sessionId
             if (cachedSessionId) {
                 try {
                     const endpoint = 'https://n8n.cakatech.cloud/webhook/update-exam-state';
 
-                    console.log('[App] Sending database update...');
+
 
                     const response = await fetch(endpoint, {
                         method: 'POST',
@@ -620,21 +620,21 @@ document.addEventListener('DOMContentLoaded', () => {
                         })
                     });
 
-                    console.log('[App] Database update response:', response.status);
+
                 } catch (e) {
-                    console.warn('[App] Database update error:', e.message);
+
                 }
             } else {
-                console.warn('[App] No session ID available');
+
             }
 
             // Wait a moment for database write to complete
-            console.log('[App] Waiting for database write to commit...');
+
             await new Promise(r => setTimeout(r, 1000));
 
             // Mark session as no longer active
             sessionActive = false;
-            console.log('[App] Session no longer active (manual end)');
+
 
             updateStatus('Session ended. Reloading page...', 'info');
 
@@ -643,11 +643,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 const resetPromise = resetSession();
                 await Promise.race([resetPromise, new Promise(r => setTimeout(r, 1000))]);
             } catch (e) {
-                console.warn('Reset session error:', e);
+
             }
 
             // Force reload page (hard refresh)
-            console.log('[App] Forcing page reload...');
+
             window.location.href = window.location.href;
         }
     }
@@ -659,21 +659,21 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!audioRecorder.getIsRecording()) {
             // Start recording
             try {
-                console.log('Entering start recording flow. creditsDeducted:', creditsDeducted, 'sessionId:', sessionId);
+
 
                 await validateAndDeductCredits();
 
                 // Define auto-stop callback for max duration
                 const autoStopRecording = async () => {
-                    console.log('[App] Auto-stopping recording due to max duration...');
+
                     updateStatus('Maximum recording time (3 min) reached. Processing...', 'processing');
                     // Trigger the stop recording flow by simulating button click
                     recordButton.click();
                 };
 
-                console.log('Starting audio recorder...');
+
                 await audioRecorder.start(autoStopRecording);
-                console.log('Audio recorder started successfully');
+
 
                 // Update UI
                 recordButton.classList.remove('bg-accent', 'hover:bg-accent/90');
@@ -685,12 +685,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 // Mark session as active to prevent mode switching
                 sessionActive = true;
-                console.log('[App] Session now active (click-based)');
+
 
                 startTimer();
 
             } catch (error) {
-                console.error('Error starting recording:', error);
+
                 if (!error.message.includes('authenticated') && !error.message.includes('credits')) {
                     updateStatus('Failed to start recording. Please check microphone permission.', 'error');
                 }
@@ -704,12 +704,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 const audioBlob = await audioRecorder.stop();
                 const duration = stopTimer();
 
-                console.log('Audio recorded:', {
-                    size: audioBlob.size,
-                    type: audioBlob.type,
-                    duration: duration
-                });
-
                 // Update UI
                 recordButton.classList.remove('bg-primary', 'hover:bg-primary/90');
                 recordButton.classList.add('bg-accent', 'hover:bg-accent/90');
@@ -721,7 +715,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 if (N8N_CONFIG.TEST_MODE) {
                     // Test mode simulation
-                    console.log('TEST MODE: Simulating n8n response...');
+
                     await new Promise(resolve => setTimeout(resolve, 3000));
 
                     const response = {
@@ -735,14 +729,14 @@ document.addEventListener('DOMContentLoaded', () => {
                     resetSession();
                 } else {
                     // Send to n8n
-                    console.log('Sending to n8n webhook');
+
                     const response = await n8nClient.sendAudio(audioBlob, {
                         duration: duration,
                         sessionId: sessionId,
                         userId: window.authService?.getUser()?.id || null
                     });
 
-                    console.log('n8n Response:', response);
+
                     displayResults(response);
                     updateStatus('Analysis complete!', 'success');
 
@@ -754,7 +748,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (nextPart === 'FINISHED' || status === 'COMPLETED' || status === 'completed') {
                         examCompleted = true;
                         sessionActive = false; // Mark session as no longer active
-                        console.log('[App] Session no longer active (click-based complete)');
+
                         recordButton.disabled = true;
                         buttonText.innerHTML = '<i class="fas fa-check-circle mr-2"></i>Test Completed';
                         updateStatus('🎉 Test completed! Listen to the feedback, then page will refresh.', 'success');
@@ -776,7 +770,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
             } catch (error) {
-                console.error('Error processing recording:', error);
+
                 updateStatus(`Error: ${error.message || 'Please try again.'}`, 'error');
 
                 recordButton.classList.remove('bg-primary', 'hover:bg-primary/90');
@@ -796,8 +790,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // DISPLAY RESULTS (Traditional mode)
     // ==========================================
     function displayResults(response) {
-        console.log('=== DISPLAY RESULTS DEBUG ===');
-        console.log('Full response:', JSON.stringify(response, null, 2));
+
+
 
         audioResponseSection.classList.remove('hidden');
 

@@ -45,7 +45,7 @@ class RealtimeClient {
      */
     async connect() {
         try {
-            console.log('[Realtime] Starting connection...');
+
 
             // Reset conversation history for new session
             this.conversationHistory = [];
@@ -55,7 +55,7 @@ class RealtimeClient {
             if (!ephemeralKey) {
                 throw new Error('Failed to get ephemeral token');
             }
-            console.log('[Realtime] Got ephemeral token');
+
 
             // 2. Create RTCPeerConnection
             this.peerConnection = new RTCPeerConnection();
@@ -67,7 +67,7 @@ class RealtimeClient {
 
             // Handle incoming audio track
             this.peerConnection.ontrack = (event) => {
-                console.log('[Realtime] Received audio track from OpenAI');
+
                 this.audioElement.srcObject = event.streams[0];
             };
 
@@ -82,7 +82,7 @@ class RealtimeClient {
             this.localStream.getTracks().forEach(track => {
                 this.peerConnection.addTrack(track, this.localStream);
             });
-            console.log('[Realtime] Added microphone track');
+
 
             // 5. Create data channel for events
             this.dataChannel = this.peerConnection.createDataChannel('oai-events');
@@ -91,7 +91,7 @@ class RealtimeClient {
             // 6. Create and send SDP offer
             const offer = await this.peerConnection.createOffer();
             await this.peerConnection.setLocalDescription(offer);
-            console.log('[Realtime] Created SDP offer');
+
 
             // 7. Send offer to OpenAI and get answer
             const baseUrl = 'https://api.openai.com/v1/realtime';
@@ -117,7 +117,7 @@ class RealtimeClient {
                 type: 'answer',
                 sdp: answerSdp
             });
-            console.log('[Realtime] Set remote SDP answer');
+
 
             this.isConnected = true;
             this.sessionId = 'realtime_' + Date.now();
@@ -129,7 +129,7 @@ class RealtimeClient {
             return true;
 
         } catch (error) {
-            console.error('[Realtime] Connection error:', error);
+
             if (this.onErrorCallback) {
                 this.onErrorCallback(error);
             }
@@ -157,10 +157,10 @@ class RealtimeClient {
                     return session.access_token;
                 }
             }
-            console.warn('[Realtime] No auth token available');
+
             return null;
         } catch (error) {
-            console.error('[Realtime] Error getting auth token:', error);
+
             return null;
         }
     }
@@ -179,7 +179,7 @@ class RealtimeClient {
      */
     async getEphemeralToken() {
         try {
-            console.log('[Realtime] Fetching ephemeral token from:', this.config.TOKEN_ENDPOINT);
+
 
             // Prepare query parameters (using GET to avoid CORS preflight)
             const params = new URLSearchParams({
@@ -192,7 +192,7 @@ class RealtimeClient {
             });
 
             const url = `${this.config.TOKEN_ENDPOINT}?${params.toString()}`;
-            console.log('[Realtime] Token request URL:', url);
+
 
             // Get auth token to pass as query param (avoids CORS preflight from Authorization header)
             const authToken = await this.getAuthToken();
@@ -203,17 +203,17 @@ class RealtimeClient {
                 // No custom headers to avoid CORS preflight
             });
 
-            console.log('[Realtime] Token response status:', response.status);
+
 
             if (!response.ok) {
                 const errorText = await response.text();
-                console.error('[Realtime] Token endpoint error response:', errorText);
+
                 throw new Error(`Token endpoint error: ${response.status} - ${errorText}`);
             }
 
             // Get raw text first for debugging
             const rawText = await response.text();
-            console.log('[Realtime] Token endpoint raw response:', rawText);
+
 
             if (!rawText || rawText.trim() === '') {
                 throw new Error('Token endpoint returned empty response');
@@ -221,19 +221,19 @@ class RealtimeClient {
 
             // Parse JSON
             const data = JSON.parse(rawText);
-            console.log('[Realtime] Token endpoint parsed data:', data);
+
 
             // Try multiple possible field names
             const token = data.clientSecret || data.client_secret || data.token || data.ephemeral_key;
 
             if (!token) {
-                console.error('[Realtime] No token found in response. Available keys:', Object.keys(data));
+
                 throw new Error('No token found in response');
             }
 
             return token;
         } catch (error) {
-            console.error('[Realtime] Failed to get ephemeral token:', error);
+
             return null;
         }
     }
@@ -243,17 +243,17 @@ class RealtimeClient {
      */
     setupDataChannelHandlers() {
         this.dataChannel.onopen = () => {
-            console.log('[Realtime] Data channel opened');
+
             // Configure session after data channel opens
             this.configureSession();
         };
 
         this.dataChannel.onclose = () => {
-            console.log('[Realtime] Data channel closed');
+
         };
 
         this.dataChannel.onerror = (error) => {
-            console.error('[Realtime] Data channel error:', error);
+
         };
 
         this.dataChannel.onmessage = (event) => {
@@ -314,7 +314,7 @@ class RealtimeClient {
         };
 
         this.sendEvent(sessionConfig);
-        console.log('[Realtime] Session configured with tools');
+
     }
 
     /**
@@ -323,7 +323,7 @@ class RealtimeClient {
      */
     sendSystemPrompt(prompt) {
         if (!this.dataChannel || this.dataChannel.readyState !== 'open') {
-            console.warn('[Realtime] Data channel not ready for system prompt');
+
             // Queue the prompt to be sent when channel opens
             setTimeout(() => this.sendSystemPrompt(prompt), 500);
             return;
@@ -337,7 +337,7 @@ class RealtimeClient {
             }
         };
         this.sendEvent(updateEvent);
-        console.log('[Realtime] System prompt sent');
+
 
         // Start session timers for timeout handling
         this.startSessionTimers();
@@ -353,7 +353,7 @@ class RealtimeClient {
     triggerResponse(text) {
         // Check if AI is already responding - if so, queue for later
         if (this.isAISpeaking) {
-            console.log('[Realtime] AI is busy, queuing response for later');
+
             setTimeout(() => this.triggerResponse(text), 1000);
             return;
         }
@@ -361,7 +361,7 @@ class RealtimeClient {
         // Check if this is a system prompt (don't start timer for system-triggered responses)
         this.isSystemPromptResponse = text.startsWith('[SYSTEM:');
         if (this.isSystemPromptResponse) {
-            console.log('[Realtime] System prompt - will skip response timer');
+
         }
 
         // Create a conversation item
@@ -390,20 +390,20 @@ class RealtimeClient {
      * @param {object} event - Server event
      */
     handleServerEvent(event) {
-        console.log('[Realtime] Server event:', event.type);
+
 
         switch (event.type) {
             case 'session.created':
-                console.log('[Realtime] Session created:', event.session?.id);
+
                 break;
 
             case 'session.updated':
-                console.log('[Realtime] Session updated');
+
                 break;
 
             case 'response.created':
                 // AI is starting to respond - mark as busy
-                console.log('[Realtime] AI response started');
+
                 this.isAISpeaking = true;
                 // Only clear prompt timer (not skip timer - it needs to continue during system prompts)
                 if (this.promptTimer) {
@@ -413,7 +413,7 @@ class RealtimeClient {
                 break;
 
             case 'input_audio_buffer.speech_started':
-                console.log('[Realtime] User started speaking');
+
                 // Clear response timers when user starts speaking
                 this.clearResponseTimers();
                 // Reset skip count - user is responding
@@ -424,7 +424,7 @@ class RealtimeClient {
                 break;
 
             case 'input_audio_buffer.speech_stopped':
-                console.log('[Realtime] User stopped speaking');
+
                 if (this.onSpeechStoppedCallback) {
                     this.onSpeechStoppedCallback();
                 }
@@ -433,7 +433,7 @@ class RealtimeClient {
             case 'conversation.item.input_audio_transcription.completed':
                 // User's speech transcription
                 const userTranscript = event.transcript;
-                console.log('[Realtime] User said:', userTranscript);
+
                 // Add to conversation history for evaluation
                 if (userTranscript) {
                     this.conversationHistory.push({
@@ -454,7 +454,7 @@ class RealtimeClient {
             case 'response.audio_transcript.done':
                 // AI's complete response transcript
                 const aiTranscript = event.transcript;
-                console.log('[Realtime] AI said:', aiTranscript);
+
                 // Add to conversation history for evaluation
                 if (aiTranscript) {
                     this.conversationHistory.push({
@@ -471,13 +471,13 @@ class RealtimeClient {
                 break;
 
             case 'response.done':
-                console.log('[Realtime] Response complete');
+
                 this.isAISpeaking = false;
                 // Only start response timer if this was a normal response (not error, not system)
                 if (event.response?.status === 'completed' && !this.isSystemPromptResponse) {
                     this.startResponseTimer();
                 } else if (this.isSystemPromptResponse) {
-                    console.log('[Realtime] Skipping timer - was system prompt response');
+
                     this.isSystemPromptResponse = false; // Reset flag
                 }
                 if (this.onResponseCallback) {
@@ -487,12 +487,12 @@ class RealtimeClient {
 
             case 'response.function_call_arguments.done':
                 // AI has completed a function call - execute it
-                console.log('[Realtime] Function call received:', event.name);
+
                 this.handleFunctionCall(event);
                 break;
 
             case 'error':
-                console.error('[Realtime] Server error:', event.error);
+
                 if (this.onErrorCallback) {
                     this.onErrorCallback(new Error(event.error?.message || 'Unknown error'));
                 }
@@ -501,7 +501,7 @@ class RealtimeClient {
             default:
                 // Log other events for debugging
                 if (event.type.includes('error')) {
-                    console.warn('[Realtime] Warning event:', event);
+
                 }
         }
     }
@@ -526,12 +526,12 @@ class RealtimeClient {
 
         // Increment turn counter for each AI response
         this.turnCounter++;
-        console.log('[Realtime] Turn counter:', this.turnCounter, 'Last detected part:', this.lastDetectedPart);
+
 
         // Part 1 detection (only at start, greeting phrases)
         const part1Phrases = ['what is your name', 'may i have your name', 'could you tell me your name', 'your full name', 'your name please'];
         if (this.lastDetectedPart === null && this.turnCounter <= 3 && part1Phrases.some(p => lowerTranscript.includes(p))) {
-            console.log('[Realtime] Part 1 detected - auto-updating database');
+
             this.lastDetectedPart = 'PART_1';
             this.autoUpdateDatabase(1, 'PART_1', 'in_progress');
         }
@@ -548,7 +548,7 @@ class RealtimeClient {
             'here is your topic card'
         ];
         if (this.lastDetectedPart === 'PART_1' && this.turnCounter >= 4 && part2Announcements.some(p => lowerTranscript.includes(p))) {
-            console.log('[Realtime] Part 2 transition announced - auto-updating database');
+
             this.lastDetectedPart = 'PART_2';
             this.autoUpdateDatabase(this.turnCounter, 'PART_2', 'in_progress');
         }
@@ -563,7 +563,7 @@ class RealtimeClient {
             'now i\'d like to ask you some more abstract questions'
         ];
         if (this.lastDetectedPart === 'PART_2' && this.turnCounter >= 6 && part3Announcements.some(p => lowerTranscript.includes(p))) {
-            console.log('[Realtime] Part 3 transition announced - auto-updating database');
+
             this.lastDetectedPart = 'PART_3';
             this.autoUpdateDatabase(this.turnCounter, 'PART_3', 'in_progress');
         }
@@ -596,15 +596,15 @@ class RealtimeClient {
         ];
 
         if (completionPhrases.some(phrase => lowerTranscript.includes(phrase))) {
-            console.log('[Realtime] Exam completion detected - auto-updating database');
+
             this.lastDetectedPart = 'FINISHED';
 
             // Wait for database update to complete before triggering session complete
             try {
                 await this.autoUpdateDatabase(this.turnCounter || 15, 'FINISHED', 'completed');
-                console.log('[Realtime] Database update completed');
+
             } catch (e) {
-                console.error('[Realtime] Database update failed on completion:', e);
+
             }
 
             // Small delay to ensure database write is committed
@@ -626,14 +626,14 @@ class RealtimeClient {
         try {
             const endpoint = this.config.UPDATE_EXAM_STATE_ENDPOINT;
             if (!endpoint) {
-                console.error('[Realtime] UPDATE_EXAM_STATE_ENDPOINT not configured');
+
                 return;
             }
 
             // Check if there are any user messages yet
             const userMessages = this.conversationHistory.filter(item => item.role === 'user');
             if (userMessages.length === 0 && status !== 'completed') {
-                console.log('[Realtime] No user messages yet, skipping database update');
+
                 return;
             }
 
@@ -664,9 +664,9 @@ class RealtimeClient {
                 transcript: formattedTranscript
             };
 
-            console.log('[Realtime] Auto-updating database:', requestBody);
-            console.log('[Realtime] Endpoint:', endpoint);
-            console.log('[Realtime] Auth token present:', !!authToken);
+
+
+
 
             const response = await fetch(endpoint, {
                 method: 'POST',
@@ -678,16 +678,16 @@ class RealtimeClient {
             });
 
             const responseText = await response.text();
-            console.log('[Realtime] Response status:', response.status);
-            console.log('[Realtime] Response body:', responseText);
+
+
 
             if (!response.ok) {
-                console.error('[Realtime] Auto-update failed:', response.status, responseText);
+
             } else {
-                console.log('[Realtime] Auto-update successful');
+
             }
         } catch (error) {
-            console.error('[Realtime] Auto-update error:', error);
+
         }
     }
 
@@ -699,7 +699,7 @@ class RealtimeClient {
         if (this.dataChannel && this.dataChannel.readyState === 'open') {
             this.dataChannel.send(JSON.stringify(event));
         } else {
-            console.warn('[Realtime] Data channel not ready, cannot send event:', event.type);
+
         }
     }
 
@@ -712,7 +712,7 @@ class RealtimeClient {
 
         try {
             const args = JSON.parse(argsString);
-            console.log('[Realtime] Function call:', name, args);
+
 
             // Notify callback if registered
             if (this.onFunctionCallCallback) {
@@ -726,11 +726,11 @@ class RealtimeClient {
                 // Send result back to AI
                 this.sendFunctionResult(call_id, result);
             } else {
-                console.warn('[Realtime] Unknown function:', name);
+
                 this.sendFunctionResult(call_id, { success: false, error: 'Unknown function' });
             }
         } catch (error) {
-            console.error('[Realtime] Function call error:', error);
+
             this.sendFunctionResult(call_id, { success: false, error: error.message });
         }
     }
@@ -747,7 +747,7 @@ class RealtimeClient {
                 throw new Error('UPDATE_EXAM_STATE_ENDPOINT not configured');
             }
 
-            console.log('[Realtime] Updating database via n8n:', endpoint);
+
 
             const response = await fetch(endpoint, {
                 method: 'POST',
@@ -770,16 +770,16 @@ class RealtimeClient {
             }
 
             const result = await response.json();
-            console.log('[Realtime] Database update result:', result);
+
 
             // Check if exam is completed
             if (args.status === 'completed' || args.current_part === 'FINISHED') {
-                console.log('[Realtime] Exam marked as completed via function call');
+
             }
 
             return { success: true, message: 'Database updated successfully' };
         } catch (error) {
-            console.error('[Realtime] Database update error:', error);
+
             return { success: false, error: error.message };
         }
     }
@@ -800,7 +800,7 @@ class RealtimeClient {
             }
         };
         this.sendEvent(outputEvent);
-        console.log('[Realtime] Sent function result for call:', callId);
+
 
         // Trigger AI to continue the conversation
         this.sendEvent({ type: 'response.create' });
@@ -815,7 +815,7 @@ class RealtimeClient {
      */
     startSessionTimers() {
         this.sessionStartTime = Date.now();
-        console.log('[Realtime] Session timers started');
+
 
         // Session warning timer (15 min default)
         const warningTimeout = this.config.SESSION_WARNING_TIMEOUT_MS || 900000;
@@ -839,7 +839,7 @@ class RealtimeClient {
         this.hasPromptedUser = false;
 
         const promptTimeout = this.config.USER_PROMPT_TIMEOUT_MS || 5000;
-        console.log('[Realtime] Starting prompt timer:', promptTimeout, 'ms');
+
 
         this.promptTimer = setTimeout(() => {
             this.handleUserSilentPrompt();
@@ -865,7 +865,7 @@ class RealtimeClient {
      * Handle user being silent - prompt them to speak
      */
     handleUserSilentPrompt() {
-        console.log('[Realtime] User silent for 5s - prompting');
+
         this.hasPromptedUser = true;
 
         if (this.onTimeoutWarningCallback) {
@@ -877,7 +877,7 @@ class RealtimeClient {
 
         // Start skip timer (2 more seconds)
         const skipTimeout = this.config.USER_SKIP_TIMEOUT_MS || 2000;
-        console.log('[Realtime] Starting skip timer:', skipTimeout, 'ms');
+
 
         this.skipTimer = setTimeout(() => {
             this.handleUserSilentSkip();
@@ -890,7 +890,7 @@ class RealtimeClient {
      */
     handleUserSilentSkip() {
         this.skipCount++;
-        console.log('[Realtime] User still silent - skip count:', this.skipCount);
+
 
         if (this.onTimeoutWarningCallback) {
             this.onTimeoutWarningCallback('silence_skip', this.skipCount);
@@ -898,14 +898,14 @@ class RealtimeClient {
 
         // After 2 skips, next silence should end the session
         if (this.skipCount >= 2) {
-            console.log('[Realtime] 2 skips reached - waiting for final response');
+
             // Warn user this is their last chance
             this.triggerResponse("[SYSTEM: The candidate has been silent for multiple questions. This is their final warning. Say: 'I notice you have been quiet for a while. Are you still there? Please respond to continue with the test, otherwise we will need to end the session.']");
 
             // Start final timer after AI responds - if still silent, end session
             setTimeout(() => {
                 if (this.skipCount >= 2) { // Still at 2+ skips (user didn't speak)
-                    console.log('[Realtime] Starting final silence timer (10s)');
+
                     this.skipTimer = setTimeout(() => {
                         this.handleSilenceSessionEnd();
                     }, this.config.USER_SKIP_TIMEOUT_MS || 10000);
@@ -918,7 +918,7 @@ class RealtimeClient {
             // Schedule timer restart for next round (after AI finishes)
             setTimeout(() => {
                 if (this.skipCount > 0 && !this.isAISpeaking) { // Still silent
-                    console.log('[Realtime] Restarting prompt timer for round:', this.skipCount + 1);
+
                     this.startResponseTimer();
                 }
             }, 5000); // Wait 5s for AI to respond then restart
@@ -929,7 +929,7 @@ class RealtimeClient {
      * Handle session end due to prolonged silence
      */
     handleSilenceSessionEnd() {
-        console.log('[Realtime] Session ended due to prolonged silence');
+
 
         if (this.onTimeoutWarningCallback) {
             this.onTimeoutWarningCallback('silence_session_end', null);
@@ -950,7 +950,7 @@ class RealtimeClient {
      * Handle session duration warning (test running too long)
      */
     handleSessionWarning() {
-        console.log('[Realtime] Session warning - test running long');
+
 
         if (this.onTimeoutWarningCallback) {
             this.onTimeoutWarningCallback('session_warning', null);
@@ -964,7 +964,7 @@ class RealtimeClient {
      * Handle session timeout (force end test)
      */
     handleSessionTimeout() {
-        console.log('[Realtime] Session timeout - forcing end');
+
 
         if (this.onTimeoutWarningCallback) {
             this.onTimeoutWarningCallback('session_timeout', null);
@@ -991,14 +991,14 @@ class RealtimeClient {
         }
 
         this.hasPromptedUser = false;
-        console.log('[Realtime] All timers cleared');
+
     }
 
     /**
      * Disconnect from the Realtime API
      */
     async disconnect() {
-        console.log('[Realtime] Disconnecting...');
+
 
         // Clear all timers first
         this.clearAllTimers();
@@ -1033,7 +1033,7 @@ class RealtimeClient {
             this.onDisconnectedCallback();
         }
 
-        console.log('[Realtime] Disconnected');
+
     }
 
     /**

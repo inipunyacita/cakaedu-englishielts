@@ -9,12 +9,11 @@ import { creditsService } from './credits.js';
 async function initializeAuth() {
     try {
         await authService.initialize();
-        console.log('Auth initialized', authService.isAuthenticated() ? 'User logged in' : 'User not logged in');
 
         // Update nav UI if user is logged in
         updateNavUI();
     } catch (error) {
-        console.error('Failed to initialize auth:', error);
+        // Silent fail - auth errors handled elsewhere
     }
 }
 
@@ -22,8 +21,6 @@ async function initializeAuth() {
 function updateNavUI() {
     const user = authService.getUser();
     const profile = authService.getProfile();
-
-    console.log('updateNavUI called:', { user: !!user, profile: !!profile });
 
     const navCredits = document.getElementById('navCredits');
     const navCreditsAmount = document.getElementById('navCreditsAmount');
@@ -113,7 +110,6 @@ function resetInactivityTimer() {
     // Only set timer if user is logged in
     if (authService.isAuthenticated()) {
         inactivityTimer = setTimeout(async () => {
-            console.log('Session expired due to inactivity');
             await authService.signOut();
             alert('Your session has expired due to inactivity. Please log in again.');
             window.location.href = '/login/login.html';

@@ -34,7 +34,6 @@ class N8nClient {
             const data = await response.json();
             return data;
         } catch (error) {
-            console.error('Error calling n8n webhook:', error);
             throw error;
         }
     }
@@ -63,7 +62,6 @@ class N8nClient {
             const data = await response.json();
             return data;
         } catch (error) {
-            console.error('Error calling n8n webhook:', error);
             throw error;
         }
     }
@@ -76,11 +74,8 @@ class N8nClient {
      */
     async sendAudio(audioBlob, metadata = {}) {
         try {
-            console.log('Sending audio to n8n...');
-
             // Check file size before sending
             const fileSizeMB = (audioBlob.size / (1024 * 1024)).toFixed(2);
-            console.log(`Audio file size: ${fileSizeMB}MB`);
 
             if (audioBlob.size > N8nClient.MAX_AUDIO_SIZE) {
                 const maxSizeMB = (N8nClient.MAX_AUDIO_SIZE / (1024 * 1024)).toFixed(0);
@@ -106,8 +101,6 @@ class N8nClient {
                 body: formData
             });
 
-            console.log(metadata)
-
             if (!response.ok) {
                 throw new Error(`HTTP error! status: ${response.status}`);
             }
@@ -121,11 +114,9 @@ class N8nClient {
                 status: response.headers.get('status-Exam') || response.headers.get('status-exam'),
                 turn: response.headers.get('turn-Exam') || response.headers.get('turn-exam')
             };
-            console.log('Exam state from headers:', examState);
 
             // If n8n sends back an audio file (Binary)
             if (contentType && contentType.includes('audio')) {
-                console.log('Received audio response from n8n');
                 const responseBlob = await response.blob();
                 // Create a URL for the audio and return it so your app can play it
                 const audioUrl = URL.createObjectURL(responseBlob);
@@ -147,7 +138,6 @@ class N8nClient {
             return { success: false, message: "Unknown response format", examState: examState };
 
         } catch (error) {
-            console.error('Error sending audio to n8n:', error);
             throw error;
         }
     }
@@ -185,7 +175,6 @@ class N8nClient {
             const data = await response.json();
             return data;
         } catch (error) {
-            console.error('Error sending base64 audio to n8n:', error);
             throw error;
         }
     }

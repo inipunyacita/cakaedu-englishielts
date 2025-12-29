@@ -24,7 +24,6 @@ class AuthService {
 
             // Listen for auth state changes
             supabase.auth.onAuthStateChange(async (event, session) => {
-                console.log('Auth state changed:', event);
                 if (session) {
                     this.user = session.user;
                     await this.fetchProfile();
@@ -41,7 +40,6 @@ class AuthService {
             this.initialized = true;
             return this.user;
         } catch (error) {
-            console.error('Auth initialization error:', error);
             return null;
         }
     }
@@ -50,20 +48,16 @@ class AuthService {
      * Fetch user profile from database
      */
     async fetchProfile() {
-        console.log('[Auth] fetchProfile called, user:', this.user?.id);
         if (!this.user) return null;
 
         try {
-            console.log('[Auth] Querying user_profiles...');
             const { data, error } = await supabase
                 .from('user_profiles')
                 .select('*')
                 .eq('id', this.user.id)
                 .single();
-            console.log('[Auth] Query completed. data:', data, 'error:', error);
 
             if (error) {
-                console.error('Error fetching profile:', error);
                 // Profile might not exist yet, create it
                 if (error.code === 'PGRST116') {
                     return await this.createProfile();
@@ -74,7 +68,6 @@ class AuthService {
             this.profile = data;
             return data;
         } catch (error) {
-            console.error('Profile fetch error:', error);
             return null;
         }
     }
@@ -98,7 +91,6 @@ class AuthService {
                 .single();
 
             if (error) {
-                console.error('Error creating profile:', error);
                 return null;
             }
 
@@ -115,7 +107,6 @@ class AuthService {
             this.profile = data;
             return data;
         } catch (error) {
-            console.error('Profile creation error:', error);
             return null;
         }
     }
@@ -139,7 +130,6 @@ class AuthService {
 
             return { success: true, user: data.user, message: 'Account created! Please check your email to verify.' };
         } catch (error) {
-            console.error('Signup error:', error);
             return { success: false, error: error.message };
         }
     }
@@ -161,7 +151,6 @@ class AuthService {
 
             return { success: true, user: data.user };
         } catch (error) {
-            console.error('Login error:', error);
             return { success: false, error: error.message };
         }
     }
@@ -179,7 +168,6 @@ class AuthService {
 
             return { success: true };
         } catch (error) {
-            console.error('Logout error:', error);
             return { success: false, error: error.message };
         }
     }
@@ -232,7 +220,6 @@ class AuthService {
 
             return { success: true, message: 'Password reset email sent!' };
         } catch (error) {
-            console.error('Password reset error:', error);
             return { success: false, error: error.message };
         }
     }

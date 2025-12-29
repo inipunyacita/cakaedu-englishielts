@@ -42,7 +42,6 @@ class AudioRecorder {
 
             return true;
         } catch (error) {
-            console.error('Error initializing audio recorder:', error);
             alert('Unable to access microphone. Please grant microphone permission.');
             return false;
         }
@@ -105,12 +104,10 @@ class AudioRecorder {
         // Start recording
         this.mediaRecorder.start();
         this.isRecording = true;
-        console.log('Recording started... (max duration: 3 minutes)');
 
         // Set auto-stop timer for max duration
         this.maxDurationTimeout = setTimeout(() => {
             if (this.isRecording) {
-                console.log('[AudioRecorder] Max recording duration reached (3 minutes). Auto-stopping...');
                 // Notify via callback if provided
                 if (this.onMaxDurationReached) {
                     this.onMaxDurationReached();
@@ -141,7 +138,6 @@ class AudioRecorder {
                     type: this.mediaRecorder.mimeType
                 });
                 this.isRecording = false;
-                console.log('Recording stopped. Size:', audioBlob.size);
                 resolve(audioBlob);
             };
 

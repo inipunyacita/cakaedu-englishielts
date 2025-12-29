@@ -56,8 +56,6 @@ class MockRealtimeClient {
      * Connect to mock session
      */
     async connect() {
-        console.log('[MockRealtime] Connecting to mock session...');
-
         // Simulate connection delay
         await new Promise(r => setTimeout(r, 500));
 
@@ -71,8 +69,6 @@ class MockRealtimeClient {
             this.onConnectedCallback();
         }
 
-        console.log('[MockRealtime] Connected with session:', this.sessionId);
-
         // Start with greeting after short delay
         setTimeout(() => this.speakAndProcess(this.mockResponses.greeting), 1000);
 
@@ -83,8 +79,6 @@ class MockRealtimeClient {
      * Disconnect from mock session
      */
     async disconnect() {
-        console.log('[MockRealtime] Disconnecting...');
-
         // Stop any ongoing speech
         this.synth.cancel();
         this.isSpeaking = false;
@@ -103,8 +97,6 @@ class MockRealtimeClient {
      */
     speakAndProcess(text) {
         if (!this.isConnected) return;
-
-        console.log('[MockRealtime] AI speaking:', text.substring(0, 50) + '...');
 
         this.isSpeaking = true;
         if (this.onSpeechStartedCallback) {
@@ -156,28 +148,24 @@ class MockRealtimeClient {
         // Part 1 detection
         if (lowerTranscript.includes('your full name') || lowerTranscript.includes('your name please')) {
             this.currentPart = 1;
-            console.log('[MockRealtime] Part 1 detected');
             await this.autoUpdateDatabase(1, 'PART_1', 'in_progress');
         }
 
         // Part 2 detection
         if (lowerTranscript.includes("now let's move to part 2") || lowerTranscript.includes("let's move to part 2")) {
             this.currentPart = 2;
-            console.log('[MockRealtime] Part 2 detected');
             await this.autoUpdateDatabase(this.turnCounter, 'PART_2', 'in_progress');
         }
 
         // Part 3 detection
         if (lowerTranscript.includes("now let's move to part 3") || lowerTranscript.includes("let's move to part 3")) {
             this.currentPart = 3;
-            console.log('[MockRealtime] Part 3 detected');
             await this.autoUpdateDatabase(this.turnCounter, 'PART_3', 'in_progress');
         }
 
         // Completion detection
         if (lowerTranscript.includes('thank you for your participation')) {
             this.currentPart = 4;
-            console.log('[MockRealtime] Test completed');
             await this.autoUpdateDatabase(this.turnCounter, 'FINISHED', 'completed');
 
             if (this.onSessionCompleteCallback) {
@@ -193,13 +181,10 @@ class MockRealtimeClient {
         try {
             const endpoint = this.config.UPDATE_EXAM_STATE_ENDPOINT;
             if (!endpoint) {
-                console.warn('[MockRealtime] UPDATE_EXAM_STATE_ENDPOINT not configured');
                 return;
             }
 
             const authToken = await this.getAuthToken();
-
-            console.log('[MockRealtime] Updating database:', { turnCount, currentPart, status });
 
             const response = await fetch(endpoint, {
                 method: 'POST',
@@ -217,9 +202,8 @@ class MockRealtimeClient {
                 })
             });
 
-            console.log('[MockRealtime] Database response:', response.status);
         } catch (error) {
-            console.error('[MockRealtime] Database update error:', error);
+            // Silent fail - database update errors don't affect test flow
         }
     }
 
@@ -244,7 +228,7 @@ class MockRealtimeClient {
      * Send system prompt (no-op in mock mode)
      */
     sendSystemPrompt(prompt) {
-        console.log('[MockRealtime] System prompt received (mock mode - ignored)');
+        // No-op in mock mode
     }
 
     /**
@@ -296,7 +280,6 @@ class MockRealtimeClient {
      * Send text message (triggers simulated response)
      */
     sendTextMessage(text) {
-        console.log('[MockRealtime] User text:', text);
         if (this.onTranscriptCallback) {
             this.onTranscriptCallback(text, 'user');
         }
