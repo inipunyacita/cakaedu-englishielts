@@ -45,13 +45,14 @@ class RealtimeClient {
      */
     async connect() {
         try {
-
+            console.log('[Realtime] Starting connection...');
 
             // Reset conversation history for new session
             this.conversationHistory = [];
 
             // 1. Get ephemeral token from backend
             const ephemeralKey = await this.getEphemeralToken();
+            console.log('[Realtime] Ephemeral token received:', ephemeralKey ? 'YES' : 'NO');
             if (!ephemeralKey) {
                 throw new Error('Failed to get ephemeral token');
             }
@@ -67,7 +68,7 @@ class RealtimeClient {
 
             // Handle incoming audio track
             this.peerConnection.ontrack = (event) => {
-
+                console.log('[Realtime] Received audio track from AI');
                 this.audioElement.srcObject = event.streams[0];
             };
 
@@ -82,7 +83,6 @@ class RealtimeClient {
             this.localStream.getTracks().forEach(track => {
                 this.peerConnection.addTrack(track, this.localStream);
             });
-
 
             // 5. Create data channel for events
             this.dataChannel = this.peerConnection.createDataChannel('oai-events');
@@ -243,7 +243,7 @@ class RealtimeClient {
      */
     setupDataChannelHandlers() {
         this.dataChannel.onopen = () => {
-
+            console.log('[Realtime] Data channel opened - configuring session');
             // Configure session after data channel opens
             this.configureSession();
         };
@@ -279,37 +279,12 @@ class RealtimeClient {
                     silence_duration_ms: this.config.SILENCE_DURATION_MS || 800
                 } : null,
                 input_audio_transcription: this.config.INPUT_AUDIO_TRANSCRIPTION ? {
-                    model: 'whisper-1'
+                    model: 'whisper-1',
+                    language: 'en'  // Force English transcription
                 } : null,
-                // Register tools for function calling
-                tools: [
-                    {
-                        type: 'function',
-                        name: 'update_database',
-                        description: 'Update the exam state in the database. Call this after each candidate response to track progress through the IELTS speaking test.',
-                        parameters: {
-                            type: 'object',
-                            properties: {
-                                turn_count: {
-                                    type: 'integer',
-                                    description: 'The current turn number (increment by 1 after each exchange)'
-                                },
-                                current_part: {
-                                    type: 'string',
-                                    enum: ['PART_1', 'PART_2', 'PART_3', 'FINISHED'],
-                                    description: 'The current part of the IELTS speaking test'
-                                },
-                                status: {
-                                    type: 'string',
-                                    enum: ['in_progress', 'completed'],
-                                    description: 'The status of the exam'
-                                }
-                            },
-                            required: ['turn_count', 'current_part', 'status']
-                        }
-                    }
-                ],
-                tool_choice: 'auto'
+                // Empty tools array - database update happens at session end only (not per turn)
+                tools: [],
+                tool_choice: 'none'
             }
         };
 
@@ -323,11 +298,12 @@ class RealtimeClient {
      */
     sendSystemPrompt(prompt) {
         if (!this.dataChannel || this.dataChannel.readyState !== 'open') {
-
+            console.log('[Realtime] Data channel not ready, queuing system prompt');
             // Queue the prompt to be sent when channel opens
             setTimeout(() => this.sendSystemPrompt(prompt), 500);
             return;
         }
+        console.log('[Realtime] Sending system prompt to AI');
 
         // Update session with system instructions
         const updateEvent = {
@@ -342,6 +318,7 @@ class RealtimeClient {
         // Start session timers for timeout handling
         this.startSessionTimers();
 
+        console.log('[Realtime] Triggering initial AI greeting');
         // Trigger initial response from AI (examiner greeting)
         this.triggerResponse('Please begin the IELTS speaking test. Greet the candidate and ask for their name.');
     }
@@ -378,7 +355,7 @@ class RealtimeClient {
         };
         this.sendEvent(createEvent);
 
-        // Request response
+        // Request response (uses session-level modalities)
         const responseEvent = {
             type: 'response.create'
         };
@@ -390,7 +367,7 @@ class RealtimeClient {
      * @param {object} event - Server event
      */
     handleServerEvent(event) {
-
+        console.log('[Realtime] Event from AI:', event.type);
 
         switch (event.type) {
             case 'session.created':
@@ -471,7 +448,11 @@ class RealtimeClient {
                 break;
 
             case 'response.done':
-
+                console.log('[Realtime] Response done:', {
+                    status: event.response?.status,
+                    output: event.response?.output,
+                    error: event.response?.status_details?.error
+                });
                 this.isAISpeaking = false;
                 // Only start response timer if this was a normal response (not error, not system)
                 if (event.response?.status === 'completed' && !this.isSystemPromptResponse) {
@@ -998,7 +979,7 @@ class RealtimeClient {
      * Disconnect from the Realtime API
      */
     async disconnect() {
-
+        console.log('[Realtime] Disconnect called');
 
         // Clear all timers first
         this.clearAllTimers();
@@ -1066,7 +1047,8 @@ class RealtimeClient {
 }
 
 // IELTS Examiner System Prompt (Optimized for token efficiency)
-const IELTS_EXAMINER_PROMPT = `You are a professional IELTS examiner. Conduct a 11-14 minute speaking test. Keep responses brief and natural.
+// NOTE: Using window to make globally accessible from app.js
+window.IELTS_EXAMINER_PROMPT = `You are a professional IELTS examiner named Caka. Conduct a 11-14 minute speaking test. Keep responses brief and natural.
 
 ## Test Format
 **PART 1 (4-5 min):** Greet candidate, verify name, ask 3-4 questions on 2-3 familiar topics(home/work/studies/hobbies/family/daily routine).

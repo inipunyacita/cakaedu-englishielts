@@ -6,12 +6,14 @@ document.addEventListener('DOMContentLoaded', () => {
     // SESSION MANAGEMENT
     // ==========================================
     let sessionId = 'session_' + Math.random().toString(36).substr(2, 9);
+    let recordedAudioBlobs = []; // Collect audio for Azure assessment
 
 
     // Function to reset the session for a new test
     async function resetSession() {
         sessionId = 'session_' + Math.random().toString(36).substr(2, 9);
         creditsDeducted = false;
+        recordedAudioBlobs = []; // Clear audio blobs for new test
 
 
         // Re-initialize auth to refresh the Supabase connection
@@ -504,7 +506,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 // Send the IELTS examiner prompt
-                realtimeClient.sendSystemPrompt(IELTS_EXAMINER_PROMPT);
+                realtimeClient.sendSystemPrompt(window.IELTS_EXAMINER_PROMPT);
 
                 // Mark session as active to prevent mode switching
                 sessionActive = true;
@@ -545,10 +547,26 @@ document.addEventListener('DOMContentLoaded', () => {
             const cachedSessionId = realtimeClient?.sessionId;
             const cachedTurnCount = realtimeClient?.turnCounter || 1;
 
+            // CACHE conversation history BEFORE disconnect (disconnect clears state)
+            // Only include user messages, formatted as "Turn N: content"
+            const cachedTranscript = realtimeClient?.conversationHistory?.length > 0
+                ? encodeURIComponent(
+                    realtimeClient.conversationHistory
+                        .filter(t => t.role === 'user')
+                        .map((t, i) => `Turn ${i}: ${t.content}`)
+                        .join(' ||| ')
+                  )
+                : null;
 
 
-            // DISCONNECT IMMEDIATELY - don't wait for anything
-            realtimeClient.disconnect().catch(() => { });
+
+
+            // DISCONNECT from realtime session
+            try {
+                await realtimeClient.disconnect();
+            } catch (e) {
+                console.error('[App] Disconnect error:', e);
+            }
 
             // Get auth token - use cached token from session start (priority 1)
             let authToken = window.cachedAuthToken;
@@ -609,19 +627,14 @@ document.addEventListener('DOMContentLoaded', () => {
                             current_part: 'FINISHED',
                             status: 'completed',
                             timestamp: new Date().toISOString(),
-                            // Include transcript from conversation history (user messages only, Turn X: format)
-                            // Use ||| separator instead of newlines to avoid n8n/PostgreSQL issues
-                            transcript: realtimeClient?.conversationHistory?.length > 0
-                                ? realtimeClient.conversationHistory
-                                    .filter(t => t.role === 'user')
-                                    .map((t, i) => `Turn ${i}: ${t.content}`)
-                                    .join(' ||| ')
-                                : null
+                            // Use CACHED transcript (captured before disconnect)
+                            transcript: cachedTranscript
                         })
                     });
 
 
                 } catch (e) {
+
 
                 }
             } else {
@@ -643,11 +656,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 const resetPromise = resetSession();
                 await Promise.race([resetPromise, new Promise(r => setTimeout(r, 1000))]);
             } catch (e) {
-
+                // Ignore reset errors
             }
 
             // Force reload page (hard refresh)
-
             window.location.href = window.location.href;
         }
     }
@@ -702,6 +714,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 updateStatus('Processing your recording...', 'processing');
 
                 const audioBlob = await audioRecorder.stop();
+                recordedAudioBlobs.push(audioBlob); // Collect for Azure assessment
                 const duration = stopTimer();
 
                 // Update UI
@@ -746,6 +759,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     const status = examState.status || '';
 
                     if (nextPart === 'FINISHED' || status === 'COMPLETED' || status === 'completed') {
+                        // Send audio to Azure for pronunciation assessment
+                        try {
+                            await sendForPronunciationAssessment();
+                        } catch (e) {
+                            console.error('[App] Azure assessment failed:', e);
+                        }
+
                         examCompleted = true;
                         sessionActive = false; // Mark session as no longer active
 
@@ -757,6 +777,13 @@ document.addEventListener('DOMContentLoaded', () => {
                             updateStatus('🎉 Test completed! Refreshing in 3 seconds...', 'success');
                             setTimeout(() => window.location.reload(), 3000);
                         };
+
+                        // Guaranteed fallback reload after 5 seconds regardless of audio state
+                        setTimeout(() => {
+                            if (!document.hidden) { // Only reload if page is visible
+                                window.location.reload();
+                            }
+                        }, 5000);
 
                         if (responseAudio && responseAudio.src && !responseAudio.classList.contains('hidden')) {
                             responseAudio.addEventListener('ended', scheduleRefresh, { once: true });
@@ -849,5 +876,137 @@ document.addEventListener('DOMContentLoaded', () => {
         buttonText.innerHTML = '<i class="fas fa-microphone mr-2"></i>Start Speaking Test';
     } else {
         updateStatus('Click the button to start your IELTS speaking test');
+    }
+
+    // ==========================================
+    // AZURE PRONUNCIATION ASSESSMENT
+    // ==========================================
+    async function sendForPronunciationAssessment() {
+        if (recordedAudioBlobs.length === 0) {
+            console.log('[App] No audio blobs to assess');
+            return;
+        }
+
+        console.log('[App] Sending audio for pronunciation assessment...');
+
+        // Combine all recorded blobs
+        const combined = new Blob(recordedAudioBlobs, { type: 'audio/webm' });
+
+        // Convert WebM to WAV 16kHz mono for Azure
+        console.log('[App] Converting audio to WAV 16kHz mono...');
+        const wavBlob = await convertToWav16kMono(combined);
+        const base64 = await blobToBase64(wavBlob);
+
+        const response = await fetch('https://n8n.cakatech.cloud/webhook/speech-assessment', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                session_id: sessionId,
+                user_id: window.authService?.getUser()?.id || null,
+                audio_base64: base64
+            })
+        });
+
+        if (!response.ok) {
+            throw new Error(`Assessment failed: ${response.status}`);
+        }
+
+        console.log('[App] Pronunciation assessment complete');
+        recordedAudioBlobs = []; // Clear memory
+    }
+
+    /**
+     * Convert audio blob to WAV format (16kHz, mono, 16-bit PCM)
+     * Required format for Azure Speech API
+     */
+    async function convertToWav16kMono(audioBlob) {
+        // Create audio context with target sample rate
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)({
+            sampleRate: 16000
+        });
+
+        // Decode the audio blob to audio buffer
+        const arrayBuffer = await audioBlob.arrayBuffer();
+        const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+
+        // Convert to mono by averaging channels
+        const numberOfChannels = audioBuffer.numberOfChannels;
+        const length = audioBuffer.length;
+        const sampleRate = 16000;
+
+        // Create offline context for resampling if needed
+        const offlineContext = new OfflineAudioContext(1, length * sampleRate / audioBuffer.sampleRate, sampleRate);
+        const source = offlineContext.createBufferSource();
+        source.buffer = audioBuffer;
+        source.connect(offlineContext.destination);
+        source.start();
+
+        const resampledBuffer = await offlineContext.startRendering();
+        const samples = resampledBuffer.getChannelData(0);
+
+        // Create WAV file
+        const wavBuffer = createWavBuffer(samples, sampleRate);
+
+        audioContext.close();
+
+        return new Blob([wavBuffer], { type: 'audio/wav' });
+    }
+
+    /**
+     * Create WAV file buffer from audio samples
+     */
+    function createWavBuffer(samples, sampleRate) {
+        const numChannels = 1;
+        const bitsPerSample = 16;
+        const bytesPerSample = bitsPerSample / 8;
+        const blockAlign = numChannels * bytesPerSample;
+        const byteRate = sampleRate * blockAlign;
+        const dataSize = samples.length * bytesPerSample;
+        const headerSize = 44;
+        const totalSize = headerSize + dataSize;
+
+        const buffer = new ArrayBuffer(totalSize);
+        const view = new DataView(buffer);
+
+        // WAV header
+        writeString(view, 0, 'RIFF');
+        view.setUint32(4, totalSize - 8, true);
+        writeString(view, 8, 'WAVE');
+        writeString(view, 12, 'fmt ');
+        view.setUint32(16, 16, true); // Subchunk1Size
+        view.setUint16(20, 1, true);  // AudioFormat (PCM)
+        view.setUint16(22, numChannels, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, byteRate, true);
+        view.setUint16(32, blockAlign, true);
+        view.setUint16(34, bitsPerSample, true);
+        writeString(view, 36, 'data');
+        view.setUint32(40, dataSize, true);
+
+        // Write audio samples as 16-bit PCM
+        let offset = 44;
+        for (let i = 0; i < samples.length; i++) {
+            const sample = Math.max(-1, Math.min(1, samples[i]));
+            const intSample = sample < 0 ? sample * 0x8000 : sample * 0x7FFF;
+            view.setInt16(offset, intSample, true);
+            offset += 2;
+        }
+
+        return buffer;
+    }
+
+    function writeString(view, offset, string) {
+        for (let i = 0; i < string.length; i++) {
+            view.setUint8(offset + i, string.charCodeAt(i));
+        }
+    }
+
+    function blobToBase64(blob) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve(reader.result.split(',')[1]);
+            reader.onerror = reject;
+            reader.readAsDataURL(blob);
+        });
     }
 });
