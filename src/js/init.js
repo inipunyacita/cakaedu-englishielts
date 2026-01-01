@@ -4,6 +4,7 @@
 
 import { authService } from './auth.js';
 import { creditsService } from './credits.js';
+import { testResultsService } from './testResultsService.js';
 
 // Initialize on page load
 async function initializeAuth() {

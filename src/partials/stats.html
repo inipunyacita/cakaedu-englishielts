@@ -83,9 +83,16 @@
 <!-- </div> -->
 
 <!-- Evaluation Breakdown Header -->
-<div class="mb-3 sm:mb-4">
-    <h3 class="text-lg sm:text-xl font-semibold text-primary">Evaluation Breakdown</h3>
-    <p class="text-xs sm:text-sm text-muted">Your latest speaking test performance</p>
+<div class="mb-3 sm:mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+    <div>
+        <h3 class="text-lg sm:text-xl font-semibold text-primary">Evaluation Breakdown</h3>
+        <p class="text-xs sm:text-sm text-muted">Your latest speaking test performance</p>
+    </div>
+    <button id="getLatestResultBtn"
+        class="px-4 py-2 bg-accent hover:bg-accent/90 text-white text-sm font-medium rounded-lg transition-colors flex items-center gap-2 self-start sm:self-auto">
+        <i class="fas fa-sync-alt"></i>
+        Get Latest Test Result
+    </button>
 </div>
 
 <!-- Evaluation Breakdown Cards -->

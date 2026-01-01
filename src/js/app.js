@@ -7,6 +7,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // ==========================================
     let sessionId = 'session_' + Math.random().toString(36).substr(2, 9);
     let recordedAudioBlobs = []; // Collect audio for Azure assessment
+    let collectedTranscripts = []; // Collect user transcripts for grammar/lexical analysis
 
 
     // Function to reset the session for a new test
@@ -14,6 +15,7 @@ document.addEventListener('DOMContentLoaded', () => {
         sessionId = 'session_' + Math.random().toString(36).substr(2, 9);
         creditsDeducted = false;
         recordedAudioBlobs = []; // Clear audio blobs for new test
+        collectedTranscripts = []; // Clear transcripts for new test
 
 
         // Re-initialize auth to refresh the Supabase connection
@@ -756,6 +758,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
                     displayResults(response);
+
+                    // Collect transcript for grammar/lexical analysis
+                    if (response.transcription || response.transcript) {
+                        collectedTranscripts.push(response.transcription || response.transcript);
+                    }
+
                     updateStatus('Analysis complete!', 'success');
 
                     // Check for exam completion
@@ -770,13 +778,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
 
                     if (isExamFinished) {
-                        // Send audio to Azure for pronunciation assessment
-                        try {
-                            await sendForPronunciationAssessment();
-                        } catch (e) {
-                            console.error('[App] Azure assessment failed:', e);
-                        }
-
                         examCompleted = true;
                         sessionActive = false; // Mark session as no longer active
 
@@ -787,27 +788,33 @@ document.addEventListener('DOMContentLoaded', () => {
                         recordButton.disabled = true;
                         endTestButton?.classList.add('hidden'); // Hide End Test button
                         buttonText.innerHTML = '<i class="fas fa-check-circle mr-2"></i>Test Completed';
-                        updateStatus('🎉 Test completed! Listen to the feedback, then page will refresh.', 'success');
+                        updateStatus('🎉 Test completed! Listen to the AI examiner feedback...', 'success');
 
-                        const scheduleRefresh = () => {
-                            updateStatus('🎉 Test completed! Refreshing in 3 seconds...', 'success');
+                        // Function to run scoring and refresh AFTER audio ends
+                        const runScoringAndRefresh = async () => {
+                            updateStatus('🎉 Running pronunciation assessment...', 'success');
+
+                            // Send audio to Azure for pronunciation assessment
+                            try {
+                                await sendForPronunciationAssessment();
+                            } catch (e) {
+                                console.error('[App] Azure assessment failed:', e);
+                            }
+
+                            updateStatus('🎉 Assessment complete! Refreshing in 3 seconds...', 'success');
                             setTimeout(() => window.location.reload(), 3000);
                         };
 
-                        // Guaranteed fallback reload after 5 seconds regardless of audio state
-                        setTimeout(() => {
-                            if (!document.hidden) { // Only reload if page is visible
-                                window.location.reload();
-                            }
-                        }, 5000);
-
+                        // Wait for AI audio to finish before scoring
                         if (responseAudio && responseAudio.src && !responseAudio.classList.contains('hidden')) {
-                            responseAudio.addEventListener('ended', scheduleRefresh, { once: true });
+                            responseAudio.addEventListener('ended', runScoringAndRefresh, { once: true });
+                            // Fallback after 30 seconds if audio doesn't end
                             setTimeout(() => {
-                                if (!responseAudio.ended) scheduleRefresh();
-                            }, 60000);
+                                if (!responseAudio.ended) runScoringAndRefresh();
+                            }, 30000);
                         } else {
-                            scheduleRefresh();
+                            // No audio, run scoring immediately
+                            await runScoringAndRefresh();
                         }
                     }
                 }
@@ -880,6 +887,16 @@ document.addEventListener('DOMContentLoaded', () => {
         examCompleted = true;
         sessionActive = false;
 
+        // Send audio for pronunciation assessment (if any recordings exist)
+        if (recordedAudioBlobs.length > 0) {
+            try {
+                updateStatus('Running pronunciation assessment...', 'processing');
+                await sendForPronunciationAssessment();
+            } catch (e) {
+                console.error('[App] Azure assessment failed on early end:', e);
+            }
+        }
+
         // Update database to mark session as ended early
         try {
             const authToken = window.cachedAuthToken ||
@@ -894,8 +911,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 body: JSON.stringify({
                     session_id: sessionId,
                     user_id: window.authService?.getUser()?.id || null,
-                    current_part: 'ENDED_EARLY',
-                    status: 'ended_early',
+                    current_part: 'FINISHED',
+                    status: 'completed',
                     timestamp: new Date().toISOString()
                 })
             });
@@ -1138,13 +1155,36 @@ document.addEventListener('DOMContentLoaded', () => {
         const wavBlob = await convertToWav16kMono(combined);
         const base64 = await blobToBase64(wavBlob);
 
+        // Fetch transcript from exam_states table
+        let transcript = '';
+        try {
+            const userId = window.authService?.getUser()?.id;
+            if (userId && window.supabase) {
+                const { data, error } = await window.supabase
+                    .from('exam_states')
+                    .select('transcript')
+                    .eq('user_id', userId)
+                    .order('last_updated', { ascending: false })
+                    .limit(1)
+                    .single();
+
+                if (!error && data?.transcript) {
+                    transcript = data.transcript;
+                    console.log('[App] Fetched transcript from exam_states');
+                }
+            }
+        } catch (e) {
+            console.log('[App] Could not fetch transcript:', e);
+        }
+
         const response = await fetch('https://n8n.cakatech.cloud/webhook/speech-assessment', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 session_id: sessionId,
                 user_id: window.authService?.getUser()?.id || null,
-                audio_base64: base64
+                audio_base64: base64,
+                transcript: transcript
             })
         });
 
@@ -1152,8 +1192,46 @@ document.addEventListener('DOMContentLoaded', () => {
             throw new Error(`Assessment failed: ${response.status}`);
         }
 
+        // Parse response and update score display
+        try {
+            const result = await response.json();
+            updateScoreDisplay(result);
+        } catch (e) {
+            console.log('[App] Could not parse assessment response:', e);
+        }
+
         console.log('[App] Pronunciation assessment complete');
         recordedAudioBlobs = []; // Clear memory
+        collectedTranscripts = []; // Clear transcripts
+    }
+
+    /**
+     * Update the score display UI with assessment results
+     */
+    function updateScoreDisplay(scores) {
+        const elements = {
+            fluency: { score: 'fluencyScore', bar: 'fluencyBar' },
+            lexical: { score: 'lexicalScore', bar: 'lexicalBar' },
+            grammar: { score: 'grammarScore', bar: 'grammarBar' },
+            pronunciation: { score: 'pronunciationScore', bar: 'pronunciationBar' }
+        };
+
+        const toPercent = (val) => ((val || 0) / 9 * 100).toFixed(0);
+
+        Object.entries(elements).forEach(([key, ids]) => {
+            const value = scores[`${key}_score`] || scores[key];
+            const scoreEl = document.getElementById(ids.score);
+            const barEl = document.getElementById(ids.bar);
+
+            if (scoreEl && value !== undefined && value !== null) {
+                scoreEl.textContent = Number(value).toFixed(1);
+            }
+            if (barEl && value !== undefined && value !== null) {
+                barEl.style.width = `${toPercent(value)}%`;
+            }
+        });
+
+        console.log('[App] Score display updated:', scores);
     }
 
     /**
@@ -1248,6 +1326,86 @@ document.addEventListener('DOMContentLoaded', () => {
             reader.onloadend = () => resolve(reader.result.split(',')[1]);
             reader.onerror = reject;
             reader.readAsDataURL(blob);
+        });
+    }
+
+    // ==========================================
+    // GET LATEST TEST RESULT BUTTON
+    // ==========================================
+    const getLatestResultBtn = document.getElementById('getLatestResultBtn');
+
+    if (getLatestResultBtn) {
+        getLatestResultBtn.addEventListener('click', async () => {
+            // Check if user is authenticated
+            const user = window.authService?.getUser();
+            if (!user) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Login Required',
+                    text: 'Please login to view your test results.',
+                    confirmButtonColor: '#F97316'
+                });
+                return;
+            }
+
+            // Set loading state
+            const originalContent = getLatestResultBtn.innerHTML;
+            getLatestResultBtn.disabled = true;
+            getLatestResultBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Waiting for latest test data...';
+
+            try {
+                // Poll for results
+                const result = await window.testResultsService.pollForResults((progress) => {
+                    getLatestResultBtn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> ${progress.message}`;
+                });
+
+                if (result.success) {
+                    // Update score display
+                    updateScoreDisplay(result.data);
+
+                    // Show success state briefly
+                    getLatestResultBtn.innerHTML = '<i class="fas fa-check"></i> Scores Updated!';
+                    getLatestResultBtn.classList.remove('bg-accent');
+                    getLatestResultBtn.classList.add('bg-green-500');
+
+                    setTimeout(() => {
+                        getLatestResultBtn.innerHTML = originalContent;
+                        getLatestResultBtn.classList.remove('bg-green-500');
+                        getLatestResultBtn.classList.add('bg-accent');
+                        getLatestResultBtn.disabled = false;
+                    }, 2000);
+                } else if (result.timeout) {
+                    // Scoring still in progress
+                    Swal.fire({
+                        icon: 'info',
+                        title: 'Scoring In Progress',
+                        text: 'Your test is still being scored. Please wait a moment and try again.',
+                        confirmButtonColor: '#F97316'
+                    });
+                    getLatestResultBtn.innerHTML = originalContent;
+                    getLatestResultBtn.disabled = false;
+                } else {
+                    // No tests found
+                    Swal.fire({
+                        icon: 'info',
+                        title: 'No Results Found',
+                        text: 'No scored test results found. Complete a speaking test first.',
+                        confirmButtonColor: '#F97316'
+                    });
+                    getLatestResultBtn.innerHTML = originalContent;
+                    getLatestResultBtn.disabled = false;
+                }
+            } catch (error) {
+                console.error('[App] Error fetching results:', error);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: 'Failed to fetch test results. Please try again.',
+                    confirmButtonColor: '#F97316'
+                });
+                getLatestResultBtn.innerHTML = originalContent;
+                getLatestResultBtn.disabled = false;
+            }
         });
     }
 });
