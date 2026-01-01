@@ -6,7 +6,7 @@ const N8N_CONFIG = {
     // Enable realtime mode (uses OpenAI Realtime API instead of n8n workflow)
     // Set to true for seamless real-time conversation
     // Set to false to use traditional click-based n8n workflow
-    REALTIME_MODE: true,
+    REALTIME_MODE: false, // Changed to false - Click-based mode is now default
 
     // Realtime API configuration
     REALTIME: {

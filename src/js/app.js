@@ -82,6 +82,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const audioResponseSection = document.getElementById('audioResponseSection');
     const responseAudio = document.getElementById('responseAudio');
     const feedbackText = document.getElementById('feedbackText');
+    const endTestButton = document.getElementById('endTestButton');
 
     // Realtime-specific elements
     const realtimeStatus = document.getElementById('realtimeStatus');
@@ -97,6 +98,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let creditsDeducted = false;
     let examCompleted = false;
     let sessionActive = false; // Tracks if a test session is in progress
+    let autoRecordCountdownTimer = null; // For 10-second auto-start countdown
+    const AUTO_RECORD_DELAY = 10; // 10 seconds delay before auto-recording
 
     // ==========================================
     // MODE TAB SWITCHING
@@ -133,7 +136,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (buttonText) {
             buttonText.innerHTML = selectedMode === 'realtime'
                 ? '<i class="fas fa-microphone mr-2"></i>Start Speaking Test'
-                : '<i class="fas fa-circle text-red-500 mr-2"></i>Start Recording';
+                : '<i class="fas fa-microphone mr-2"></i>Start Recording';
         }
     }
 
@@ -555,7 +558,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         .filter(t => t.role === 'user')
                         .map((t, i) => `Turn ${i}: ${t.content}`)
                         .join(' ||| ')
-                  )
+                )
                 : null;
 
 
@@ -698,6 +701,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 // Mark session as active to prevent mode switching
                 sessionActive = true;
 
+                // Show End Test button
+                endTestButton?.classList.remove('hidden');
 
                 startTimer();
 
@@ -757,8 +762,14 @@ document.addEventListener('DOMContentLoaded', () => {
                     const examState = response.examState || {};
                     const nextPart = examState.nextPart || '';
                     const status = examState.status || '';
+                    const isExamFinished = (nextPart === 'FINISHED' || status === 'COMPLETED' || status === 'completed');
 
-                    if (nextPart === 'FINISHED' || status === 'COMPLETED' || status === 'completed') {
+                    // Setup auto-recording ONLY if exam is not finished
+                    if (currentMode === 'clickbased' && !isExamFinished && sessionActive) {
+                        setupAudioEndedListener();
+                    }
+
+                    if (isExamFinished) {
                         // Send audio to Azure for pronunciation assessment
                         try {
                             await sendForPronunciationAssessment();
@@ -769,7 +780,12 @@ document.addEventListener('DOMContentLoaded', () => {
                         examCompleted = true;
                         sessionActive = false; // Mark session as no longer active
 
+                        // IMPORTANT: Remove auto-recording listener to prevent countdown on final audio
+                        responseAudio.removeEventListener('ended', handleAudioEnded);
+                        clearAutoRecordCountdown(); // Clear any existing countdown
+
                         recordButton.disabled = true;
+                        endTestButton?.classList.add('hidden'); // Hide End Test button
                         buttonText.innerHTML = '<i class="fas fa-check-circle mr-2"></i>Test Completed';
                         updateStatus('🎉 Test completed! Listen to the feedback, then page will refresh.', 'success');
 
@@ -814,6 +830,89 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // ==========================================
+    // END TEST BUTTON HANDLER (Click-based mode)
+    // ==========================================
+    endTestButton?.addEventListener('click', async () => {
+        // Confirm before ending test early
+        const endConfirm = await Swal.fire({
+            title: 'End Test Early?',
+            html: `
+                <p class="mb-2">Are you sure you want to end the test now?</p>
+                <ul class="text-left text-sm text-gray-600 mt-3">
+                    <li>• Your progress will be saved up to this point</li>
+                    <li>• You will receive feedback for completed parts only</li>
+                    <li>• Credits already deducted will not be refunded</li>
+                </ul>
+            `,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#EF4444',
+            cancelButtonColor: '#6B7280',
+            confirmButtonText: 'Yes, End Test',
+            cancelButtonText: 'Continue Test'
+        });
+
+        if (!endConfirm.isConfirmed) {
+            return; // User cancelled
+        }
+
+        // Stop any ongoing recording
+        if (audioRecorder?.getIsRecording()) {
+            try {
+                await audioRecorder.stop();
+            } catch (e) {
+                // Ignore stop errors
+            }
+        }
+
+        // Clear any countdown
+        clearAutoRecordCountdown();
+        stopTimer();
+
+        // Update UI
+        recordButton.disabled = true;
+        endTestButton.classList.add('hidden');
+        buttonText.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Ending Test...';
+        recordingIndicator.classList.add('hidden');
+        updateStatus('Saving your progress...', 'processing');
+
+        // Mark session as ended
+        examCompleted = true;
+        sessionActive = false;
+
+        // Update database to mark session as ended early
+        try {
+            const authToken = window.cachedAuthToken ||
+                (await window.supabase?.auth?.getSession?.())?.data?.session?.access_token;
+
+            await fetch('https://n8n.cakatech.cloud/webhook/update-exam-state', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...(authToken ? { 'Authorization': `Bearer ${authToken}` } : {})
+                },
+                body: JSON.stringify({
+                    session_id: sessionId,
+                    user_id: window.authService?.getUser()?.id || null,
+                    current_part: 'ENDED_EARLY',
+                    status: 'ended_early',
+                    timestamp: new Date().toISOString()
+                })
+            });
+        } catch (e) {
+            // Continue even if update fails
+        }
+
+        // Show completion and reload
+        buttonText.innerHTML = '<i class="fas fa-check-circle mr-2"></i>Test Ended';
+        updateStatus('Test ended. The page will refresh shortly...', 'success');
+
+        setTimeout(() => {
+            window.location.reload();
+        }, 2000);
+    });
+
+    // ==========================================
     // DISPLAY RESULTS (Traditional mode)
     // ==========================================
     function displayResults(response) {
@@ -846,6 +945,9 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         audioResponseSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+        // NOTE: Auto-recording listener is now set up in handleTraditionalModeClick
+        // after checking exam completion status
     }
 
     function formatFeedback(text) {
@@ -854,6 +956,144 @@ document.addEventListener('DOMContentLoaded', () => {
         formatted = formatted.replace(/\*(.+?)\*/g, '<em>$1</em>');
         return formatted;
     }
+
+    // ==========================================
+    // AUTO-RECORDING COUNTDOWN (Click-based mode)
+    // ==========================================
+    // Countdown overlay elements
+    const countdownOverlay = document.getElementById('countdownOverlay');
+    const countdownNumber = document.getElementById('countdownNumber');
+    const skipCountdownBtn = document.getElementById('skipCountdownBtn');
+    const cancelCountdownBtn = document.getElementById('cancelCountdownBtn');
+
+    function showCountdownOverlay() {
+        if (countdownOverlay) {
+            countdownOverlay.style.display = 'flex';
+            setTimeout(() => {
+                countdownOverlay.classList.remove('opacity-0', 'pointer-events-none');
+                countdownOverlay.classList.add('opacity-100');
+            }, 10);
+        }
+    }
+
+    function hideCountdownOverlay() {
+        if (countdownOverlay) {
+            countdownOverlay.classList.remove('opacity-100');
+            countdownOverlay.classList.add('opacity-0', 'pointer-events-none');
+            setTimeout(() => {
+                countdownOverlay.style.display = 'none';
+            }, 300);
+        }
+    }
+
+    function clearAutoRecordCountdown() {
+        if (autoRecordCountdownTimer) {
+            clearInterval(autoRecordCountdownTimer);
+            autoRecordCountdownTimer = null;
+        }
+        hideCountdownOverlay();
+    }
+
+    function startAutoRecordCountdown() {
+        // Only for click-based mode and when exam is not completed
+        if (currentMode !== 'clickbased' || examCompleted) {
+            return;
+        }
+
+        // Clear any existing countdown
+        clearAutoRecordCountdown();
+
+        let countdown = AUTO_RECORD_DELAY;
+
+        // Show the countdown overlay
+        showCountdownOverlay();
+        if (countdownNumber) {
+            countdownNumber.textContent = countdown;
+        }
+
+        // Update status with initial countdown
+        updateStatus(`🎤 Get ready! Recording starts in ${countdown} seconds...`, 'processing');
+
+        // Update button to show countdown state
+        buttonText.innerHTML = `<i class="fas fa-hourglass-half mr-2 animate-pulse"></i>Recording in ${countdown}s...`;
+        recordButton.classList.remove('bg-accent', 'hover:bg-accent/90');
+        recordButton.classList.add('bg-yellow-500', 'hover:bg-yellow-600');
+
+        autoRecordCountdownTimer = setInterval(() => {
+            countdown--;
+
+            // Update the overlay countdown number
+            if (countdownNumber) {
+                countdownNumber.textContent = countdown;
+                // Add scale animation effect on each tick
+                countdownNumber.style.transform = 'scale(1.2)';
+                setTimeout(() => {
+                    countdownNumber.style.transform = 'scale(1)';
+                }, 150);
+            }
+
+            if (countdown <= 0) {
+                clearAutoRecordCountdown();
+
+                // Reset button appearance before triggering click
+                recordButton.classList.remove('bg-yellow-500', 'hover:bg-yellow-600');
+                recordButton.classList.add('bg-accent', 'hover:bg-accent/90');
+                buttonText.innerHTML = '<i class="fas fa-microphone mr-2"></i>Start Recording';
+
+                // Auto-start recording
+                if (!audioRecorder.getIsRecording() && !examCompleted) {
+                    updateStatus('🔴 Recording started automatically!', 'info');
+                    recordButton.click();
+                }
+            } else {
+                // Update countdown display
+                updateStatus(`🎤 Get ready! Recording starts in ${countdown} seconds...`, 'processing');
+                buttonText.innerHTML = `<i class="fas fa-hourglass-half mr-2 animate-pulse"></i>Recording in ${countdown}s...`;
+            }
+        }, 1000);
+    }
+
+    // Skip button - start recording immediately
+    skipCountdownBtn?.addEventListener('click', () => {
+        clearAutoRecordCountdown();
+
+        // Reset button appearance
+        recordButton.classList.remove('bg-yellow-500', 'hover:bg-yellow-600');
+        recordButton.classList.add('bg-accent', 'hover:bg-accent/90');
+        buttonText.innerHTML = '<i class="fas fa-microphone mr-2"></i>Start Recording';
+
+        // Start recording immediately
+        if (!audioRecorder.getIsRecording() && !examCompleted) {
+            updateStatus('🔴 Recording started!', 'info');
+            recordButton.click();
+        }
+    });
+
+    // Cancel button - cancel auto-recording
+    cancelCountdownBtn?.addEventListener('click', () => {
+        clearAutoRecordCountdown();
+
+        // Reset button appearance
+        recordButton.classList.remove('bg-yellow-500', 'hover:bg-yellow-600');
+        recordButton.classList.add('bg-accent', 'hover:bg-accent/90');
+        buttonText.innerHTML = '<i class="fas fa-microphone mr-2"></i>Start Recording';
+
+        updateStatus('Auto-recording cancelled. Click the button when you\'re ready.', 'info');
+    });
+
+    function setupAudioEndedListener() {
+        // Remove any existing listener first
+        responseAudio.removeEventListener('ended', handleAudioEnded);
+        responseAudio.addEventListener('ended', handleAudioEnded);
+    }
+
+    function handleAudioEnded() {
+        // Only start countdown if exam is not completed and we're in click-based mode
+        if (!examCompleted && currentMode === 'clickbased' && sessionActive) {
+            startAutoRecordCountdown();
+        }
+    }
+
 
     // ==========================================
     // CLEANUP
@@ -866,16 +1106,17 @@ document.addEventListener('DOMContentLoaded', () => {
             realtimeClient.disconnect();
         }
         stopTimer();
+        clearAutoRecordCountdown();
     });
 
     // ==========================================
     // INITIAL STATUS
     // ==========================================
     if (currentMode === 'realtime') {
-        updateStatus('Click the button to start your real-time IELTS speaking test');
+        updateStatus('Once you started the speaking test, you must to finish it!');
         buttonText.innerHTML = '<i class="fas fa-microphone mr-2"></i>Start Speaking Test';
     } else {
-        updateStatus('Click the button to start your IELTS speaking test');
+        updateStatus('After starting the speaking test, you must to finished it');
     }
 
     // ==========================================
