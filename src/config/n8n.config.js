@@ -34,7 +34,7 @@ const N8N_CONFIG = {
         // Time in ms to wait before prompting silent user
         USER_PROMPT_TIMEOUT_MS: 15000, // 15 seconds - prompt user if silent
         // Time in ms after prompt to skip to next question
-        USER_SKIP_TIMEOUT_MS: 10000, // 10 seconds after prompt - skip
+        USER_SKIP_TIMEOUT_MS: 300000, // 300 seconds after prompt - skip
         // Time in ms before warning user that test is taking too long
         SESSION_WARNING_TIMEOUT_MS: 900000, // 15 minutes
         // Maximum session duration in ms before auto-ending

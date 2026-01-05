@@ -101,7 +101,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let examCompleted = false;
     let sessionActive = false; // Tracks if a test session is in progress
     let autoRecordCountdownTimer = null; // For 10-second auto-start countdown
-    const AUTO_RECORD_DELAY = 10; // 10 seconds delay before auto-recording
+    const AUTO_RECORD_DELAY = 3; // 10 seconds delay before auto-recording
 
     // ==========================================
     // MODE TAB SWITCHING
@@ -760,8 +760,21 @@ document.addEventListener('DOMContentLoaded', () => {
                     displayResults(response);
 
                     // Collect transcript for grammar/lexical analysis
-                    if (response.transcription || response.transcript) {
-                        collectedTranscripts.push(response.transcription || response.transcript);
+                    // Debug: log what's in the response
+                    console.log('[App] n8n response keys:', Object.keys(response));
+                    console.log('[App] Looking for transcript in response:', {
+                        transcription: response.transcription,
+                        transcript: response.transcript,
+                        userTranscript: response.userTranscript,
+                        text: response.text
+                    });
+
+                    const userText = response.transcription || response.transcript || response.userTranscript || response.text;
+                    if (userText) {
+                        collectedTranscripts.push(userText);
+                        console.log('[App] Collected transcript, total count:', collectedTranscripts.length);
+                    } else {
+                        console.log('[App] No transcript found in this response');
                     }
 
                     updateStatus('Analysis complete!', 'success');
@@ -953,6 +966,19 @@ document.addEventListener('DOMContentLoaded', () => {
             responseAudio.classList.add('hidden');
         }
 
+        // One-time playback only - disable audio after it finishes playing
+        const disableAfterPlay = () => {
+            responseAudio.removeAttribute('controls');
+            responseAudio.style.pointerEvents = 'none';
+            responseAudio.style.opacity = '0.5';
+            // Show "played" indicator
+            const playedLabel = document.createElement('div');
+            playedLabel.className = 'text-sm text-muted mt-1';
+            playedLabel.innerHTML = '<i class="fas fa-check-circle text-green-500 mr-1"></i>Audio played';
+            responseAudio.parentNode.insertBefore(playedLabel, responseAudio.nextSibling);
+        };
+        responseAudio.addEventListener('ended', disableAfterPlay, { once: true });
+
         // Handle text feedback
         if (response.feedback || response.text || response.message) {
             const feedback = response.feedback || response.text || response.message;
@@ -1137,6 +1163,64 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // ==========================================
+    // AUTO-LOAD EVALUATION DATA ON PAGE LOAD
+    // ==========================================
+    async function loadLatestEvaluationData() {
+        // Wait for authService to be fully initialized
+        const authService = window.authService;
+        if (!authService) {
+            console.log('[App] AuthService not available yet');
+            return;
+        }
+
+        // If auth is not initialized yet, wait for it
+        if (!authService.initialized) {
+            console.log('[App] Waiting for auth initialization...');
+            return; // Will be called again via authStateChanged event
+        }
+
+        // Check if user is authenticated
+        const user = authService.getUser();
+        if (!user) {
+            console.log('[App] User not authenticated, skipping evaluation data load');
+            return;
+        }
+
+        try {
+            // Use testResultsService to get latest scored result
+            const testResultsService = window.testResultsService;
+            if (!testResultsService) {
+                console.log('[App] TestResultsService not available');
+                return;
+            }
+
+            const result = await testResultsService.getLatestResult();
+
+            if (result?.success && result?.data) {
+                // Update score display with latest results
+                updateScoreDisplay(result.data);
+                console.log('[App] Loaded latest evaluation data on page load');
+            } else if (result?.noData) {
+                // No data yet - this is normal for new users, don't log as error
+                console.log('[App] No evaluation data available yet');
+            } else if (result?.error) {
+                console.log('[App] Could not load evaluation data:', result.error);
+            }
+        } catch (error) {
+            console.log('[App] Could not load evaluation data:', error);
+        }
+    }
+
+    // Load evaluation data when auth state changes (user logs in or auth initializes)
+    window.addEventListener('authStateChanged', (event) => {
+        // Check if user is actually logged in from the event
+        if (event.detail?.user) {
+            // Small delay to ensure all services are ready
+            setTimeout(loadLatestEvaluationData, 300);
+        }
+    });
+
+    // ==========================================
     // AZURE PRONUNCIATION ASSESSMENT
     // ==========================================
     async function sendForPronunciationAssessment() {
@@ -1150,57 +1234,76 @@ document.addEventListener('DOMContentLoaded', () => {
         // Combine all recorded blobs
         const combined = new Blob(recordedAudioBlobs, { type: 'audio/webm' });
 
-        // Convert WebM to WAV 16kHz mono for Azure
-        console.log('[App] Converting audio to WAV 16kHz mono...');
-        const wavBlob = await convertToWav16kMono(combined);
-        const base64 = await blobToBase64(wavBlob);
+        let base64 = null;
 
-        // Fetch transcript from exam_states table
-        let transcript = '';
+        // Try to convert to WAV with timeout
         try {
-            const userId = window.authService?.getUser()?.id;
-            if (userId && window.supabase) {
-                const { data, error } = await window.supabase
-                    .from('exam_states')
-                    .select('transcript')
-                    .eq('user_id', userId)
-                    .order('last_updated', { ascending: false })
-                    .limit(1)
-                    .single();
+            console.log('[App] Converting audio to WAV 16kHz mono...');
 
-                if (!error && data?.transcript) {
-                    transcript = data.transcript;
-                    console.log('[App] Fetched transcript from exam_states');
-                }
+            // Add timeout for conversion (15 seconds max)
+            const conversionPromise = convertToWav16kMono(combined);
+            const timeoutPromise = new Promise((_, reject) =>
+                setTimeout(() => reject(new Error('Audio conversion timeout')), 15000)
+            );
+
+            const wavBlob = await Promise.race([conversionPromise, timeoutPromise]);
+            console.log('[App] WAV blob created, converting to base64...');
+            base64 = await blobToBase64(wavBlob);
+            console.log('[App] Audio conversion successful, base64 length:', base64?.length || 0);
+        } catch (conversionError) {
+            console.warn('[App] Audio conversion failed:', conversionError.message);
+            console.log('[App] Falling back to raw WebM audio...');
+
+            // Fallback: send raw WebM audio as base64
+            try {
+                base64 = await blobToBase64(combined);
+                console.log('[App] Using raw WebM audio');
+            } catch (fallbackError) {
+                console.error('[App] Failed to convert audio to base64:', fallbackError);
+                // Continue without audio - still try to get transcript-based scoring
             }
-        } catch (e) {
-            console.log('[App] Could not fetch transcript:', e);
         }
 
-        const response = await fetch('https://n8n.cakatech.cloud/webhook/speech-assessment', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                session_id: sessionId,
-                user_id: window.authService?.getUser()?.id || null,
-                audio_base64: base64,
-                transcript: transcript
-            })
-        });
+        // n8n workflow will fetch transcript from exam_states table directly
+        // Frontend just sends audio and user_id
+        console.log('[App] Preparing to send assessment. Audio available:', !!base64);
 
-        if (!response.ok) {
-            throw new Error(`Assessment failed: ${response.status}`);
+        // Only send if we have audio
+        if (!base64) {
+            console.log('[App] No audio available, skipping assessment (n8n will fetch transcript from DB)');
         }
 
-        // Parse response and update score display
         try {
-            const result = await response.json();
-            updateScoreDisplay(result);
-        } catch (e) {
-            console.log('[App] Could not parse assessment response:', e);
+            console.log('[App] Sending to speech-assessment webhook...');
+            const response = await fetch('https://n8n.cakatech.cloud/webhook/speech-assessment', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    session_id: sessionId,
+                    user_id: window.authService?.getUser()?.id || null,
+                    audio_base64: base64
+                    // NOTE: transcript will be fetched by n8n from exam_states table
+                })
+            });
+            console.log('[App] Webhook response status:', response.status);
+
+            if (!response.ok) {
+                throw new Error(`Assessment failed: ${response.status}`);
+            }
+
+            // Parse response and update score display
+            try {
+                const result = await response.json();
+                updateScoreDisplay(result);
+            } catch (e) {
+                console.log('[App] Could not parse assessment response:', e);
+            }
+
+            console.log('[App] Pronunciation assessment complete');
+        } catch (fetchError) {
+            console.error('[App] Failed to send assessment:', fetchError);
         }
 
-        console.log('[App] Pronunciation assessment complete');
         recordedAudioBlobs = []; // Clear memory
         collectedTranscripts = []; // Clear transcripts
     }

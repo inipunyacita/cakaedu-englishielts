@@ -13,6 +13,14 @@ async function initializeAuth() {
 
         // Update nav UI if user is logged in
         updateNavUI();
+
+        // Dispatch authStateChanged for initial auth state
+        // This allows other scripts to react to already-authenticated users on first page load
+        const user = authService.getUser();
+        const profile = authService.getProfile();
+        window.dispatchEvent(new CustomEvent('authStateChanged', {
+            detail: { user, profile }
+        }));
     } catch (error) {
         // Silent fail - auth errors handled elsewhere
     }

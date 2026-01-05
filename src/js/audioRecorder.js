@@ -1,7 +1,7 @@
 // Audio Recorder for IELTS Speaking Test
 class AudioRecorder {
     // Maximum recording duration in milliseconds (3 minutes = 180,000ms)
-    static MAX_RECORDING_DURATION_MS = 10000; // 3 minutes max per recording
+    static MAX_RECORDING_DURATION_MS = 300000; // 3 minutes max per recording
 
     constructor() {
         this.mediaRecorder = null;
